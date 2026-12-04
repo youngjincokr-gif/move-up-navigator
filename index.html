@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>갈아타기 내비게이터 | 1주택자 상급지 이동 금융 의사결정 모델</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f1f3f6; --border:#e3e6eb;
+  --text-primary:#191919; --text-secondary:#5f6670; --text-tertiary:#8a919b;
+  --grid:#eceef2; --grid-strong:#b9bec7;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894;
+  --accent:#1b4fa0; --accent-soft:#e8f0fb;
+  --good:#0a7d22; --good-soft:#e7f5ea; --bad:#c42b2c; --bad-soft:#fdecec; --warn:#a86a00; --warn-soft:#fff5e0;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --bg:#111214; --surface-1:#191a1d; --surface-2:#222428; --border:#2e3136;
+    --text-primary:#efefef; --text-secondary:#a7adb5; --text-tertiary:#7d838b;
+    --grid:#2a2d31; --grid-strong:#5a5f66;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888;
+    --accent:#7fb0f5; --accent-soft:#1c2a3d;
+    --good:#3fc25a; --good-soft:#15291a; --bad:#f07374; --bad-soft:#2d1818; --warn:#e0a63a; --warn-soft:#2b2312;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text-primary);
+  font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;font-size:15px;line-height:1.55;
+  font-feature-settings:"tnum"}
+a{color:var(--accent)}
+header.top{background:var(--surface-1);border-bottom:1px solid var(--border)}
+.wrap{max-width:1280px;margin:0 auto;padding:0 20px}
+.top .wrap{padding-top:28px;padding-bottom:22px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--accent)}
+h1{font-size:28px;margin:6px 0 6px;letter-spacing:-.02em}
+.lede{color:var(--text-secondary);margin:0;max-width:820px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chip{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--surface-2);color:var(--text-secondary);border:1px solid var(--border)}
+.banner{margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:13px;font-weight:500;display:none}
+.layout{display:grid;grid-template-columns:340px 1fr;gap:20px;padding-top:20px;padding-bottom:60px;align-items:start}
+@media (max-width:960px){.layout{grid-template-columns:1fr}}
+aside.panel{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:16px}
+@media (max-width:960px){aside.panel{position:static;max-height:none}}
+.grp{border-top:1px solid var(--border);padding-top:12px;margin-top:12px}
+.grp:first-child{border-top:0;margin-top:0;padding-top:0}
+.grp h3{font-size:13px;margin:0 0 8px;color:var(--text-secondary);font-weight:700}
+.field{display:grid;grid-template-columns:1fr 120px;gap:8px;align-items:center;margin:6px 0}
+.field.full{grid-template-columns:1fr}
+.field label{font-size:13px;color:var(--text-primary)}
+.field small{display:block;color:var(--text-tertiary);font-size:11px;line-height:1.3}
+input[type=number],input[type=text],select{width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:8px;
+  background:var(--surface-2);color:var(--text-primary);font:inherit;font-size:14px;text-align:right}
+input[type=text]{text-align:left}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:8px 0}
+.check input{margin-top:3px}
+.seg{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--surface-2);color:var(--text-secondary);padding:7px 4px;font:inherit;font-size:12.5px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff;font-weight:600}
+main{min-width:0}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:18px}
+.card h2{font-size:18px;margin:0 0 2px;letter-spacing:-.01em}
+.card .sub{color:var(--text-secondary);font-size:13px;margin:0 0 14px}
+.step{display:inline-block;font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:6px;margin-right:6px;vertical-align:2px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.kpi .k{font-size:12px;color:var(--text-secondary)}
+.kpi .v{font-size:24px;font-weight:700;margin-top:2px;letter-spacing:-.02em}
+.kpi .n{font-size:12px;color:var(--text-tertiary);margin-top:2px}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.verdict{margin:14px 0 18px;padding:14px 16px;border-radius:12px;background:var(--accent-soft);font-size:14.5px}
+.verdict b{font-weight:700}
+.chartbox{position:relative;height:280px}
+.chartbox.sm{height:220px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{color:var(--text-secondary);font-weight:600;font-size:12px}
+tr.total td{font-weight:700;border-top:1px solid var(--grid-strong)}
+tr.bind td{background:var(--warn-soft)}
+.tag{font-size:11px;padding:1px 6px;border-radius:5px;background:var(--warn-soft);color:var(--warn);font-weight:700;margin-left:4px}
+.key{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.scen{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media (max-width:760px){.scen{grid-template-columns:1fr}}
+.sc{border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.sc h4{margin:0 0 6px;font-size:14.5px}
+.sc dl{display:grid;grid-template-columns:1fr auto;gap:3px 10px;margin:0;font-size:13.5px}
+.sc dt{color:var(--text-secondary)} .sc dd{margin:0;text-align:right;font-weight:600}
+.note{font-size:12.5px;color:var(--text-secondary);margin-top:10px}
+details{margin-top:10px}
+summary{cursor:pointer;font-size:13px;color:var(--accent);font-weight:600}
+.method h3{font-size:15px;margin:16px 0 6px}
+.method p,.method li{font-size:13.5px;color:var(--text-secondary)}
+.method code{background:var(--surface-2);padding:1px 5px;border-radius:4px;font-size:12.5px}
+footer{color:var(--text-tertiary);font-size:12px;text-align:center;padding:20px 0 40px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="eyebrow">부동산금융모델링 · Open API 활용 프로젝트</div>
+  <h1>갈아타기 내비게이터</h1>
+  <p class="lede">1주택자가 상급지로 옮길 때 <b>① 지금 옮길 수 있는가(자금)</b>, <b>② 먼저 팔까 먼저 살까(순서)</b>, <b>③ 기다리면 손해인가(가격 차이 리스크)</b>를 한국부동산원 R-ONE 가격지수와 한국은행 ECOS 금리로 계산합니다.</p>
+  <div class="chips" id="chips"></div>
+  <div class="banner" id="banner">현재 화면은 <b>가상 샘플 데이터</b>로 동작 중입니다. API 키를 등록하고 GitHub Actions를 실행하면 실제 통계로 바뀝니다.</div>
+</div></header>
+
+<div class="wrap layout">
+<aside class="panel" aria-label="입력값">
+  <div class="grp">
+    <h3>1. 지역</h3>
+    <div class="field full"><label for="regC">현재 집 지역</label><input type="text" id="regC" list="regList" autocomplete="off"></div>
+    <div class="field full"><label for="regT">옮기려는 지역</label><input type="text" id="regT" list="regList" autocomplete="off"></div>
+    <datalist id="regList"></datalist>
+    <div class="field full"><label>분석 기간 (통계 추정 구간)</label>
+      <div class="seg" id="winSeg">
+        <button data-v="36">3년</button><button data-v="60" aria-pressed="true">5년</button><button data-v="120">10년</button><button data-v="0">전체</button>
+      </div></div>
+  </div>
+  <div class="grp">
+    <h3>2. 가격 · 자금</h3>
+    <div class="field"><label for="pC">현재 집 시세<small>억원</small></label><input type="number" id="pC" value="18" step="0.1"></div>
+    <div class="field"><label for="loanOld">기존 주담대 잔액<small>억원</small></label><input type="number" id="loanOld" value="2" step="0.1"></div>
+    <div class="field"><label for="pT">목표 집 가격<small>억원</small></label><input type="number" id="pT" value="24" step="0.1"></div>
+    <div class="field"><label for="cash">보유 현금<small>억원 (예금·주식 등)</small></label><input type="number" id="cash" value="6" step="0.1"></div>
+    <label class="check"><input type="checkbox" id="big"> 목표 집 전용 85㎡ 초과 (농특세 0.2%)</label>
+  </div>
+  <div class="grp">
+    <h3>3. 대출 조건</h3>
+    <div class="field"><label for="income">연소득<small>만원 (부부합산 가능)</small></label><input type="number" id="income" value="15000" step="100"></div>
+    <div class="field"><label for="otherDebt">기타 부채 연 원리금<small>만원/년</small></label><input type="number" id="otherDebt" value="0" step="100"></div>
+    <div class="field"><label for="rate">주담대 금리<small id="rateHint">연 %</small></label><input type="number" id="rate" value="4.5" step="0.05"></div>
+    <div class="field"><label for="stress">스트레스 가산금리<small>%p, DSR 계산용</small></label><input type="number" id="stress" value="3.0" step="0.25"></div>
+    <div class="field"><label for="term">만기<small>년, 원리금균등</small></label><input type="number" id="term" value="30" step="1"></div>
+    <label class="check"><input type="checkbox" id="reg" checked> <span>목표 지역이 규제지역(LTV 40%, 가격별 한도 적용)<br><small style="color:var(--text-tertiary)">지역명으로 자동 설정되며 직접 바꿀 수 있습니다</small></span></label>
+  </div>
+  <div class="grp">
+    <h3>4. A안 · 먼저 팔고 나중에 사기</h3>
+    <div class="field"><label for="tA">매도 후 매수까지<small>개월</small></label><input type="number" id="tA" value="4" step="1" min="1" max="24"></div>
+    <div class="field"><label for="rentA">임시거주 월비용<small>만원/월</small></label><input type="number" id="rentA" value="300" step="10"></div>
+    <div class="field"><label for="moveA">추가 이사·보관비<small>만원 (1회 더 이사)</small></label><input type="number" id="moveA" value="600" step="50"></div>
+  </div>
+  <div class="grp">
+    <h3>5. B안 · 먼저 사고 나중에 팔기</h3>
+    <div class="field"><label for="mB">기존 집 평균 매도 소요<small>개월 (확률적으로 변동)</small></label><input type="number" id="mB" value="4" step="0.5" min="1"></div>
+    <div class="field"><label for="discB">매도 시 할인<small>% (호가 대비)</small></label><input type="number" id="discB" value="2" step="0.5"></div>
+    <div class="field"><label for="fireB">기한 임박 급매 추가할인<small>% (6개월 내 못 팔 때)</small></label><input type="number" id="fireB" value="5" step="0.5"></div>
+    <div class="field"><label for="bridgeR">브릿지 자금 금리<small>연 %</small></label><input type="number" id="bridgeR" value="7.0" step="0.25"></div>
+    <div class="field"><label for="holdB">이중 보유 월비용<small>만원/월 (관리비·이자 등)</small></label><input type="number" id="holdB" value="80" step="10"></div>
+    <div class="field"><label for="deadline">처분조건 기한<small>개월</small></label><input type="number" id="deadline" value="6" step="1"></div>
+  </div>
+  <div class="grp">
+    <h3>6. 가격 전망 가정</h3>
+    <div class="seg" id="driftSeg">
+      <button data-v="hist" aria-pressed="true">과거 추세 유지</button><button data-v="zero">추세 없음(중립)</button>
+    </div>
+    <p class="note" style="margin-top:6px">변동성·상관계수는 두 경우 모두 과거 데이터에서 추정합니다. 시뮬레이션 5,000회.</p>
+  </div>
+</aside>
+
+<main>
+  <section class="kpis" id="kpis" aria-label="핵심 지표"></section>
+  <div class="verdict" id="verdict"></div>
+
+  <section class="card">
+    <h2><span class="step">모듈 ①</span>두 지역 가격 차이 분석</h2>
+    <p class="sub">R-ONE 월간 아파트 매매가격지수. 분석 기간 시작점을 100으로 맞춰 비교합니다.</p>
+    <div class="grid2">
+      <div><div class="chartbox"><canvas id="chIdx" role="img" aria-label="두 지역 매매가격지수 추이"></canvas></div></div>
+      <div><div class="chartbox"><canvas id="chRatio" role="img" aria-label="목표 지역 상대가격 추이"></canvas></div></div>
+    </div>
+    <table style="margin-top:14px" aria-label="지역 통계">
+      <thead><tr><th>통계 (분석 기간)</th><th id="thC">현재 지역</th><th id="thT">목표 지역</th></tr></thead>
+      <tbody id="statBody"></tbody>
+    </table>
+    <details><summary>표로 보기 (최근 24개월 지수)</summary><div style="overflow:auto;max-height:300px"><table id="idxTable"></table></div></details>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">모듈 ②</span>자금조달 계산</h2>
+    <p class="sub">대출 한도 = min(LTV 한도, 주택가격별 한도, DSR 한도). DSR은 스트레스 금리로 계산합니다.</p>
+    <div class="grid2">
+      <table aria-label="대출 한도"><thead><tr><th>대출 한도 산정</th><th>금액</th></tr></thead><tbody id="loanBody"></tbody></table>
+      <table aria-label="자금 흐름"><thead><tr><th>자금 흐름</th><th>금액</th></tr></thead><tbody id="cashBody"></tbody></table>
+    </div>
+    <p class="note">취득세는 1주택(일시적 2주택 포함) 세율로 계산했습니다. 일시적 2주택은 기한 안에 기존 집을 처분해야 이 세율이 유지됩니다. 중개보수는 법정 상한요율 기준(부가세 별도)이며 양도소득세는 비과세 가정입니다.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">모듈 ③④</span>순서 시나리오 비교 · 몬테카를로 리스크</h2>
+    <p class="sub">"지금 바로 팔고 바로 사는 것"을 기준(0원)으로, 각 안이 추가로 치르는 비용의 분포입니다. 두 지역 가격은 과거 수익률의 평균·변동성·상관계수로 함께 움직이도록 시뮬레이션합니다.</p>
+    <div class="scen" id="scen"></div>
+    <div class="chartbox"><canvas id="chHist" role="img" aria-label="시나리오별 추가비용 분포"></canvas></div>
+    <p class="note">VaR 95% = 시뮬레이션 5,000회 중 나쁜 쪽 5% 경계값(20번 중 1번 정도 이보다 나쁨). 음수는 오히려 이익이라는 뜻입니다.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">보너스</span>기다리면 손해인가? — 12개월 대기 시 가격 차이 변화</h2>
+    <p class="sub">지금 옮기지 않고 1년 뒤에 옮기면, 갈아타는 데 필요한 차액(목표 집 − 현재 집)이 얼마나 달라질지 시뮬레이션합니다.</p>
+    <div class="scen" id="waitBox"></div>
+  </section>
+
+  <section class="card">
+    <h2>금리 환경 (ECOS)</h2>
+    <p class="sub">한국은행 기준금리와 예금은행 주택담보대출 금리(신규취급액). 최신 주담대 금리가 왼쪽 입력값의 기본값입니다.</p>
+    <div class="chartbox sm"><canvas id="chRate" role="img" aria-label="기준금리와 주담대 금리 추이"></canvas></div>
+  </section>
+
+  <section class="card method">
+    <h2>모델 설명 · 데이터 출처</h2>
+    <h3>데이터 (Open API)</h3>
+    <ul>
+      <li><b>한국부동산원 R-ONE</b> <code>SttsApiTblData.do</code>, 통계표 <code>A_2024_00045</code> (월) 매매가격지수_아파트, 전 지역 월별. <span id="srcR"></span></li>
+      <li><b>한국은행 ECOS</b> <code>StatisticSearch</code>, <code>121Y006/BECBLA0302</code> 예금은행 주택담보대출 금리(신규취급액), <code>722Y001/0101000</code> 기준금리. <span id="srcE"></span></li>
+      <li>R-ONE API는 브라우저 직접 호출(CORS)을 지원하지 않아 GitHub Actions에서 서버 측으로 수집해 <code>data/data.json</code>에 저장합니다.</li>
+    </ul>
+    <h3>모듈 ① 통계</h3>
+    <p>월간 로그수익률 r<sub>t</sub> = ln(I<sub>t</sub>/I<sub>t−1</sub>). 평균 μ, 표준편차 σ, 두 지역 상관계수 ρ를 분석 기간에서 추정. 연환산 상승률 = e<sup>12μ</sup>−1, 연변동성 = σ√12. 상대가격 = (I<sup>목표</sup>/I<sup>현재</sup>)를 시작점 100으로 맞춘 값이며, 오르면 두 지역 격차가 벌어진다는 뜻입니다.</p>
+    <h3>모듈 ② 대출 한도</h3>
+    <p>LTV 한도 = 목표가 × (규제지역 40% / 비규제 70%). 주택가격별 한도(수도권·규제지역) = 15억 이하 6억, 15~25억 4억, 25억 초과 2억. DSR 한도 = (연소득×40% − 기타부채 원리금)을 (주담대 금리 + 스트레스 가산금리), 원리금균등 상환으로 역산한 원금. 최종 한도는 셋 중 최솟값입니다.</p>
+    <h3>모듈 ③④ 시나리오 · 몬테카를로</h3>
+    <p>(r<sup>현재</sup>, r<sup>목표</sup>)를 이변량 정규분포로 생성(상관 ρ). <b>A안</b> 추가비용 = 목표 집 가격 상승분(T<sub>A</sub>개월) + 임시거주비 × T<sub>A</sub> + 추가 이사비. <b>B안</b> 매도 소요기간 T<sub>B</sub>는 평균 m개월의 기하분포. T<sub>B</sub>가 처분 기한을 넘으면 기한 시점에 급매(추가 할인) 처분합니다. B안 추가비용 = 현재 집 가격 하락분 + 매도 할인 + 브릿지 이자(부족자금 × 금리 × T<sub>B</sub>) + 이중 보유비 × T<sub>B</sub>.</p>
+    <h3>한계</h3>
+    <ul>
+      <li>지역 지수는 지역 평균 흐름이며 개별 단지 가격과 다를 수 있습니다.</li>
+      <li>정규분포 가정이라 급락 같은 꼬리 위험을 과소평가할 수 있습니다.</li>
+      <li>대출 규제·세율은 2026년 12월 시점 기준을 단순화한 것입니다. 실제 한도는 금융기관 심사로 결정됩니다.</li>
+      <li>이 페이지는 학습용 모델이며 투자·세무 자문이 아닙니다.</li>
+    </ul>
+  </section>
+</main>
+</div>
+<footer>갈아타기 내비게이터 · 데이터: 한국부동산원 R-ONE, 한국은행 ECOS · <span id="upd"></span></footer>
+
+<script>
+"use strict";
+/* ---------------- 공통 유틸 ---------------- */
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const EOK = 1e8, MAN = 1e4;
+function fmtWon(x, sign=false){
+  if (!isFinite(x)) return "—";
+  const s = sign && x > 0 ? "+" : (x < 0 ? "−" : "");
+  const a = Math.abs(x);
+  if (a >= EOK) return s + (a/EOK).toFixed(2) + "억";
+  return s + Math.round(a/MAN).toLocaleString("ko-KR") + "만";
+}
+const pct = (x, d=1) => isFinite(x) ? (x*100).toFixed(d) + "%" : "—";
+const num = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : 0; };
+const prettyName = n => n.replace(/>/g, " › ");
+
+function rng(seed){ // mulberry32 - 같은 입력이면 같은 결과
+  return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function gauss(r){ let u=0,v=0; while(u===0)u=r(); while(v===0)v=r();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+function quantile(sorted, q){ const i=(sorted.length-1)*q, lo=Math.floor(i), hi=Math.ceil(i);
+  return sorted[lo] + (sorted[hi]-sorted[lo])*(i-lo); }
+const mean = a => a.reduce((s,x)=>s+x,0)/a.length;
+
+/* ---------------- 상태 ---------------- */
+let DATA = null, WIN = 60, DRIFT = "hist";
+const charts = {};
+
+/* ---------------- 세금·보수·대출 ---------------- */
+function acqTax(p, big){ // 1주택 유상취득 (원)
+  const e = p/EOK;
+  let r = e <= 6 ? 0.01 : e <= 9 ? (e*2/3 - 3)/100 : 0.03;
+  const edu = r * 0.1;                 // 지방교육세
+  const farm = big ? 0.002 : 0;        // 농어촌특별세(85㎡ 초과)
+  return { total: p*(r+edu+farm), rate: r+edu+farm };
+}
+function brokerFee(p){ // 매매 중개보수 상한 (부가세 별도)
+  if (p < 5e7) return Math.min(p*0.006, 25e4);
+  if (p < 2e8) return Math.min(p*0.005, 80e4);
+  if (p < 9e8) return p*0.004;
+  if (p < 12e8) return p*0.005;
+  if (p < 15e8) return p*0.006;
+  return p*0.007;
+}
+function annuityFactor(rateYr, years){ // 원금 1원당 연 원리금
+  const i = rateYr/12, n = years*12;
+  if (i === 0) return 12/n;
+  return 12 * i*Math.pow(1+i,n)/(Math.pow(1+i,n)-1);
+}
+const REG_KEYS = ["서울","과천","광명","영통","장안","팔달","분당","수정","중원","동안","수지","의왕","하남"];
+function isRegulated(name){ return REG_KEYS.some(k => name.includes(k)); }
+
+/* ---------------- 데이터 준비 ---------------- */
+function pairSeries(nameC, nameT){
+  const R = DATA.rone, a = R.regions[nameC], b = R.regions[nameT];
+  const pts = [];
+  R.dates.forEach((d,i) => { if (a[i]!=null && b[i]!=null) pts.push([d, a[i], b[i]]); });
+  const w = WIN > 0 ? pts.slice(-(WIN+1)) : pts;
+  return w;
+}
+function stats(pts){
+  const rc=[], rt=[];
+  for (let i=1;i<pts.length;i++){ rc.push(Math.log(pts[i][1]/pts[i-1][1])); rt.push(Math.log(pts[i][2]/pts[i-1][2])); }
+  const mc=mean(rc), mt=mean(rt);
+  const sd = (a,m)=>Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1));
+  const sc=sd(rc,mc), st=sd(rt,mt);
+  let cov=0; for (let i=0;i<rc.length;i++) cov+=(rc[i]-mc)*(rt[i]-mt); cov/=(rc.length-1);
+  const rho = cov/(sc*st);
+  const n=pts.length-1, k=Math.max(0,n-12);
+  const gap12 = (pts[n][2]/pts[n][1]) / (pts[k][2]/pts[k][1]) - 1;
+  const chgC = pts[n][1]/pts[k][1]-1, chgT = pts[n][2]/pts[k][2]-1;
+  return {mc, mt, sc, st, rho: isFinite(rho)?rho:0, gap12, chgC, chgT, months:n};
+}
+
+/* ---------------- 시뮬레이션 ---------------- */
+function simulate(S, inp, bridgeAmt){
+  const N = 5000, r = rng(20261204);
+  const muC = DRIFT==="hist" ? S.mc : 0, muT = DRIFT==="hist" ? S.mt : 0;
+  const rho = Math.max(-0.99, Math.min(0.99, S.rho)), k = Math.sqrt(1-rho*rho);
+  const pGeo = 1/Math.max(1, inp.mB);
+  const A=[], B=[], W=[], tB=[]; let forced=0;
+  for (let s=0; s<N; s++){
+    // 24개월 경로 생성
+    let cumC=[0], cumT=[0];
+    for (let m=1;m<=24;m++){
+      const z1=gauss(r), z2=rho*z1+k*gauss(r);
+      cumC.push(cumC[m-1] + muC + S.sc*z1);
+      cumT.push(cumT[m-1] + muT + S.st*z2);
+    }
+    // A안
+    const tA = Math.min(24, Math.max(1, Math.round(inp.tA)));
+    A.push(inp.pT*(Math.exp(cumT[tA])-1) + inp.rentA*tA + inp.moveA);
+    // B안: 매도 소요기간 (기하분포)
+    let t = 1; while (r() > pGeo && t < 60) t++;
+    let disc = inp.discB, isForced = false;
+    if (t > inp.deadline){ t = inp.deadline; disc += inp.fireB; isForced = true; forced++; }
+    t = Math.min(24, t);
+    const sale = inp.pC*Math.exp(cumC[t])*(1-disc);
+    B.push((inp.pC - sale) + bridgeAmt*inp.bridgeR*t/12 + inp.holdB*t);
+    tB.push(t);
+    // 12개월 대기
+    W.push((inp.pT*Math.exp(cumT[12]) - inp.pC*Math.exp(cumC[12])) - (inp.pT - inp.pC));
+  }
+  const sum = a => { const s=[...a].sort((x,y)=>x-y);
+    return {mean:mean(a), med:quantile(s,.5), p05:quantile(s,.05), p95:quantile(s,.95), sorted:s}; };
+  return {A:sum(A), B:sum(B), W:sum(W), rawA:A, rawB:B, pForced:forced/N, tB:mean(tB),
+          pBetter: A.reduce((c,x,i)=>c+(x<B[i]?1:0),0)/N};
+}
+
+/* ---------------- 렌더 ---------------- */
+function readInputs(){
+  return {
+    pC:num("pC")*EOK, loanOld:num("loanOld")*EOK, pT:num("pT")*EOK, cash:num("cash")*EOK, big:$("big").checked,
+    income:num("income")*MAN, otherDebt:num("otherDebt")*MAN, rate:num("rate")/100, stress:num("stress")/100,
+    term:Math.max(1,num("term")), reg:$("reg").checked,
+    tA:num("tA"), rentA:num("rentA")*MAN, moveA:num("moveA")*MAN,
+    mB:Math.max(1,num("mB")), discB:num("discB")/100, fireB:num("fireB")/100, bridgeR:num("bridgeR")/100,
+    holdB:num("holdB")*MAN, deadline:Math.max(1,Math.round(num("deadline")))
+  };
+}
+
+function loanCalc(inp){
+  const ltvR = inp.reg ? 0.4 : 0.7;
+  const ltv = inp.pT*ltvR;
+  const cap = inp.reg ? (inp.pT <= 15*EOK ? 6*EOK : inp.pT <= 25*EOK ? 4*EOK : 2*EOK) : Infinity;
+  const allowed = inp.income*0.4 - inp.otherDebt;
+  const dsr = allowed > 0 ? allowed / annuityFactor(inp.rate+inp.stress, inp.term) : 0;
+  const lim = Math.max(0, Math.min(ltv, cap, dsr));
+  const bind = lim === ltv ? "ltv" : lim === cap ? "cap" : "dsr";
+  const payYr = lim*annuityFactor(inp.rate, inp.term);
+  return {ltvR, ltv, cap, dsr, lim, bind, payYr, allowed};
+}
+
+function row(label, val, cls="", extra=""){
+  const tr=document.createElement("tr"); if(cls) tr.className=cls;
+  const a=document.createElement("td"); a.innerHTML=label+extra;
+  const b=document.createElement("td"); b.textContent=val;
+  tr.append(a,b); return tr;
+}
+
+function render(){
+  if (!DATA) return;
+  const nameC = $("regC").value, nameT = $("regT").value;
+  if (!DATA.rone.regions[nameC] || !DATA.rone.regions[nameT]) return;
+  const inp = readInputs();
+  const pts = pairSeries(nameC, nameT);
+  if (pts.length < 13) return;
+  const S = stats(pts);
+  const L = loanCalc(inp);
+
+  // 자금 흐름
+  const tax = acqTax(inp.pT, inp.big), feeBuy = brokerFee(inp.pT), feeSell = brokerFee(inp.pC), moveBase = 300*MAN;
+  const need = inp.pT + tax.total + feeBuy + moveBase;
+  const netSale = inp.pC - inp.loanOld - feeSell;
+  const own = inp.cash + netSale;
+  const needOwn = need - L.lim;
+  const surplus = own - needOwn;
+  const bridge = Math.max(0, needOwn - inp.cash);   // B안: 매도대금 없이 잔금 치를 때 부족분
+
+  const sim = simulate(S, inp, bridge);
+
+  /* KPI */
+  const kp = $("kpis"); kp.innerHTML="";
+  const addK=(k,v,n,cls="")=>{const d=document.createElement("div");d.className="kpi";
+    d.innerHTML=`<div class="k"></div><div class="v ${cls}"></div><div class="n"></div>`;
+    d.children[0].textContent=k; d.children[1].textContent=v; d.children[2].textContent=n; kp.append(d);};
+  addK("대출 가능액", fmtWon(L.lim), {ltv:"LTV가 한도를 결정", cap:"가격별 한도가 결정", dsr:"DSR이 한도를 결정"}[L.bind]);
+  addK(surplus>=0?"자금 여유":"자금 부족", fmtWon(Math.abs(surplus)), "매도대금·현금·대출 합산 기준", surplus>=0?"pos":"neg");
+  addK("B안 브릿지 필요액", fmtWon(bridge), "먼저 살 때 매도 전까지 메울 돈");
+  addK("B안 기한 내 매도 실패 확률", pct(sim.pForced,0), `${inp.deadline}개월 안에 못 팔아 급매할 확률`, sim.pForced>0.3?"neg":"");
+
+  /* 결론 문장 */
+  const better = sim.A.mean < sim.B.mean ? "A안(먼저 팔기)" : "B안(먼저 사기)";
+  const diff = Math.abs(sim.A.mean - sim.B.mean);
+  const v = $("verdict");
+  v.innerHTML = "";
+  const parts = [];
+  parts.push(surplus >= 0
+    ? `현재 조건이면 <b>자금은 ${fmtWon(surplus)} 여유</b>가 있습니다.`
+    : `현재 조건이면 <b>${fmtWon(-surplus)}이 부족</b>합니다. 목표가를 낮추거나 현금을 더 확보해야 합니다.`);
+  parts.push(`순서는 <b>${better}</b>의 기대 추가비용이 ${fmtWon(diff)} 적고, 시뮬레이션 ${pct(better.startsWith("A")?sim.pBetter:1-sim.pBetter,0)}에서 더 유리했습니다.`);
+  parts.push(`1년 기다리면 갈아타는 데 필요한 차액이 평균 <b>${fmtWon(sim.W.mean, true)}</b> 변합니다(90% 구간 ${fmtWon(sim.W.p05,true)} ~ ${fmtWon(sim.W.p95,true)}).`);
+  v.innerHTML = parts.join(" ");
+
+  /* 모듈 ① 차트 */
+  const labels = pts.map(p=>p[0]);
+  const c0=pts[0][1], t0=pts[0][2];
+  const sC = pts.map(p=>+(p[1]/c0*100).toFixed(2)), sT = pts.map(p=>+(p[2]/t0*100).toFixed(2));
+  const ratio = pts.map((p,i)=>+((sT[i]/sC[i])*100).toFixed(2));
+  drawLine("chIdx", labels, [
+    {label:"현재: "+shortName(nameC), data:sC, color:css("--series-1")},
+    {label:"목표: "+shortName(nameT), data:sT, color:css("--series-2")}
+  ], "매매가격지수 (시작=100)");
+  drawLine("chRatio", labels, [{label:"목표 지역 상대가격", data:ratio, color:css("--series-3")}],
+    "상대가격 (목표 ÷ 현재, 시작=100)", true);
+
+  $("thC").textContent = shortName(nameC); $("thT").textContent = shortName(nameT);
+  const sb=$("statBody"); sb.innerHTML="";
+  const tr3=(a,b,c)=>{const t=document.createElement("tr");[a,b,c].forEach(x=>{const d=document.createElement("td");d.textContent=x;t.append(d)});sb.append(t);};
+  tr3("연환산 상승률", pct(Math.exp(12*S.mc)-1), pct(Math.exp(12*S.mt)-1));
+  tr3("연변동성", pct(S.sc*Math.sqrt(12)), pct(S.st*Math.sqrt(12)));
+  tr3("최근 12개월 변동", pct(S.chgC), pct(S.chgT));
+  tr3("두 지역 상관계수 (월간)", S.rho.toFixed(2), "");
+  tr3("최근 12개월 격차 변화", "", (S.gap12>=0?"+":"")+pct(S.gap12) + (S.gap12>=0?" (벌어짐)":" (좁혀짐)"));
+  tr3("분석 기간", `${pts[0][0]} ~ ${pts[pts.length-1][0]}`, `${S.months}개월`);
+
+  const it=$("idxTable"); it.innerHTML="<thead><tr><th>월</th><th>현재 지역</th><th>목표 지역</th><th>상대가격</th></tr></thead>";
+  const tb=document.createElement("tbody");
+  pts.slice(-24).reverse().forEach(p=>{const t=document.createElement("tr");
+    [p[0], p[1].toFixed(2), p[2].toFixed(2), ((p[2]/t0)/(p[1]/c0)*100).toFixed(2)].forEach(x=>{const d=document.createElement("td");d.textContent=x;t.append(d)}); tb.append(t);});
+  it.append(tb);
+
+  /* 모듈 ② 표 */
+  const lb=$("loanBody"); lb.innerHTML="";
+  const tg = '<span class="tag">결정</span>';
+  lb.append(row(`LTV 한도 (${L.ltvR*100}%)`, fmtWon(L.ltv), L.bind==="ltv"?"bind":"", L.bind==="ltv"?tg:""));
+  lb.append(row("주택가격별 한도", isFinite(L.cap)?fmtWon(L.cap):"해당 없음", L.bind==="cap"?"bind":"", L.bind==="cap"?tg:""));
+  lb.append(row(`DSR 한도 (금리 ${((inp.rate+inp.stress)*100).toFixed(2)}%로 심사)`, fmtWon(L.dsr), L.bind==="dsr"?"bind":"", L.bind==="dsr"?tg:""));
+  lb.append(row("최종 대출 가능액", fmtWon(L.lim), "total"));
+  lb.append(row(`실제 월 상환액 (금리 ${(inp.rate*100).toFixed(2)}%)`, fmtWon(L.payYr/12)));
+  lb.append(row("연 상환액 / 연소득", inp.income>0?pct(L.payYr/inp.income):"—"));
+
+  const cb=$("cashBody"); cb.innerHTML="";
+  cb.append(row("목표 집 가격", fmtWon(inp.pT)));
+  cb.append(row(`취득세 등 (${(tax.rate*100).toFixed(2)}%)`, fmtWon(tax.total)));
+  cb.append(row("매수 중개보수", fmtWon(feeBuy)));
+  cb.append(row("이사비", fmtWon(moveBase)));
+  cb.append(row("① 총 소요자금", fmtWon(need), "total"));
+  cb.append(row("현재 집 매도가", fmtWon(inp.pC)));
+  cb.append(row("− 기존 대출 상환", fmtWon(-inp.loanOld)));
+  cb.append(row("− 매도 중개보수", fmtWon(-feeSell)));
+  cb.append(row("+ 보유 현금", fmtWon(inp.cash)));
+  cb.append(row("+ 신규 대출", fmtWon(L.lim)));
+  cb.append(row("② 조달 가능 합계", fmtWon(own + L.lim), "total"));
+  cb.append(row(surplus>=0?"여유 (② − ①)":"부족 (② − ①)", fmtWon(surplus, true), "total"));
+
+  /* 모듈 ③④ */
+  const sc=$("scen"); sc.innerHTML="";
+  const card=(title, color, rows)=>{const d=document.createElement("div");d.className="sc";
+    const h=document.createElement("h4"); h.innerHTML=`<span class="key" style="background:${color}"></span>`; h.append(title);
+    const dl=document.createElement("dl"); rows.forEach(([a,b])=>{const t=document.createElement("dt");t.textContent=a;const u=document.createElement("dd");u.textContent=b;dl.append(t,u)});
+    d.append(h,dl); return d;};
+  sc.append(card("A안 · 먼저 팔고 나중에 사기", css("--series-1"), [
+    ["기대 추가비용", fmtWon(sim.A.mean, true)], ["중앙값", fmtWon(sim.A.med, true)],
+    ["VaR 95% (나쁜 경우)", fmtWon(sim.A.p95, true)], ["좋은 경우 (5%)", fmtWon(sim.A.p05, true)],
+    ["핵심 위험", "그사이 목표 지역 가격 상승"]]));
+  sc.append(card("B안 · 먼저 사고 나중에 팔기", css("--series-2"), [
+    ["기대 추가비용", fmtWon(sim.B.mean, true)], ["중앙값", fmtWon(sim.B.med, true)],
+    ["VaR 95% (나쁜 경우)", fmtWon(sim.B.p95, true)], ["좋은 경우 (5%)", fmtWon(sim.B.p05, true)],
+    ["평균 매도 소요", sim.tB.toFixed(1)+"개월"], ["기한 내 매도 실패(급매)", pct(sim.pForced,0)]]));
+  drawHist(sim.rawA, sim.rawB);
+
+  const wb=$("waitBox"); wb.innerHTML="";
+  wb.append(card("12개월 대기 시 필요 차액 변화", css("--series-3"), [
+    ["현재 필요 차액 (목표 − 현재)", fmtWon(inp.pT-inp.pC)], ["평균 변화", fmtWon(sim.W.mean, true)],
+    ["중앙값", fmtWon(sim.W.med, true)], ["90% 구간", `${fmtWon(sim.W.p05,true)} ~ ${fmtWon(sim.W.p95,true)}`]]));
+  const pUp = sim.W.sorted.findIndex(x=>x>0); const pr = pUp<0?0:1-pUp/sim.W.sorted.length;
+  wb.append(card("해석", css("--grid-strong"), [
+    ["차액이 커질 확률", pct(pr,0)],
+    ["가정", DRIFT==="hist"?"과거 추세 유지":"추세 없음(중립)"],
+    ["판단", sim.W.mean>0 ? "기다릴수록 불리한 쪽" : "기다려도 불리하지 않은 쪽"]]));
+}
+
+function shortName(n){ const p=n.split(">"); return p.length>1 ? p.slice(-2).join(" ") : n; }
+
+/* ---------------- 차트 ---------------- */
+const crosshair = { id:"crosshair", afterDraw(c){
+  const a = c.tooltip && c.tooltip.getActiveElements ? c.tooltip.getActiveElements() : [];
+  if (!a.length || c.config.type!=="line") return;
+  const x=a[0].element.x, ctx=c.ctx; ctx.save(); ctx.strokeStyle=css("--grid-strong"); ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(x,c.chartArea.top); ctx.lineTo(x,c.chartArea.bottom); ctx.stroke(); ctx.restore(); } };
+
+function baseOpts(yTitle){
+  const tick = css("--text-secondary"), grid = css("--grid");
+  return {
+    responsive:true, maintainAspectRatio:false, animation:false,
+    interaction:{mode:"index", intersect:false},
+    plugins:{
+      legend:{position:"top", align:"start", labels:{color:css("--text-primary"), usePointStyle:true, pointStyle:"line", boxWidth:18, font:{family:"Pretendard Variable", size:12}}},
+      tooltip:{backgroundColor:css("--surface-1"), titleColor:css("--text-primary"), bodyColor:css("--text-primary"),
+        borderColor:css("--border"), borderWidth:1, padding:10, usePointStyle:true, boxWidth:14, boxHeight:2}
+    },
+    scales:{
+      x:{ticks:{color:tick, maxTicksLimit:8, maxRotation:0, font:{size:11}}, grid:{display:false}, border:{color:css("--grid-strong")}},
+      y:{ticks:{color:tick, font:{size:11}}, grid:{color:grid}, border:{display:false}, title:{display:!!yTitle, text:yTitle, color:tick, font:{size:11}}}
+    }
+  };
+}
+function drawLine(id, labels, series, yTitle, refLine){
+  if (charts[id]) charts[id].destroy();
+  const opts = baseOpts(yTitle);
+  if (series.length===1) opts.plugins.legend.display = false;
+  const ds = series.map(s=>({label:s.label, data:s.data, borderColor:s.color, backgroundColor:s.color,
+    borderWidth:2, pointRadius:0, pointHoverRadius:4, pointHoverBorderWidth:2, pointHoverBorderColor:css("--surface-1"), tension:0.15, pointStyle:"line"}));
+  if (refLine) ds.push({label:"기준 100", data:labels.map(()=>100), borderColor:css("--grid-strong"), borderWidth:1, borderDash:[4,4], pointRadius:0, pointHoverRadius:0});
+  if (refLine) opts.plugins.tooltip.filter = i => i.dataset.label !== "기준 100";
+  charts[id] = new Chart($(id), {type:"line", data:{labels, datasets:ds}, options:opts, plugins:[crosshair]});
+}
+function drawHist(A, B){
+  const all=[...A,...B].sort((x,y)=>x-y);
+  const lo=quantile(all,0.005), hi=quantile(all,0.995), nb=30, w=(hi-lo)/nb || 1;
+  const ca=new Array(nb).fill(0), cbb=new Array(nb).fill(0);
+  const put=(arr,x)=>{let i=Math.floor((x-lo)/w); i=Math.max(0,Math.min(nb-1,i)); arr[i]++;};
+  A.forEach(x=>put(ca,x)); B.forEach(x=>put(cbb,x));
+  const labels=[...Array(nb)].map((_,i)=>fmtWon(lo+w*(i+0.5)));
+  if (charts.chHist) charts.chHist.destroy();
+  const o = baseOpts("시뮬레이션 횟수");
+  o.interaction={mode:"index", intersect:false};
+  o.plugins.legend.labels.pointStyle="rect";
+  o.plugins.tooltip.callbacks={title:it=>"추가비용 약 "+it[0].label};
+  o.scales.x.title={display:true, text:"추가비용 (지금 바로 갈아타는 것 대비)", color:css("--text-secondary"), font:{size:11}};
+  charts.chHist = new Chart($("chHist"), {type:"bar", data:{labels, datasets:[
+    {label:"A안 먼저 팔기", data:ca, backgroundColor:css("--series-1"), borderRadius:{topLeft:4,topRight:4}, borderSkipped:"bottom", barPercentage:0.92, categoryPercentage:0.86},
+    {label:"B안 먼저 사기", data:cbb, backgroundColor:css("--series-2"), borderRadius:{topLeft:4,topRight:4}, borderSkipped:"bottom", barPercentage:0.92, categoryPercentage:0.86}
+  ]}, options:o});
+}
+function drawRates(){
+  const E = DATA.ecos && DATA.ecos.series; if (!E) return;
+  const m = E.mortgage_rate.points, b = E.base_rate.points;
+  const bm = Object.fromEntries(b);
+  const labels = m.map(p=>p[0]).slice(-120);
+  const mm = Object.fromEntries(m);
+  drawLine("chRate", labels, [
+    {label:"주담대 금리(신규취급액)", data:labels.map(d=>mm[d]??null), color:css("--series-2")},
+    {label:"기준금리", data:labels.map(d=>bm[d]??null), color:css("--series-1")}
+  ], "연 %");
+  charts.chRate.data.datasets[1].stepped = true; charts.chRate.update();
+}
+
+/* ---------------- 초기화 ---------------- */
+function pick(names, keys){ for (const k of keys){ const f=names.find(n=>n.endsWith(k)) || names.find(n=>n.includes(k)); if(f) return f; } return names[0]; }
+
+function init(data){
+  DATA = data;
+  const names = Object.keys(DATA.rone.regions);
+  const dl = $("regList"); names.forEach(n=>{const o=document.createElement("option"); o.value=n; dl.append(o);});
+  $("regC").value = pick(names, ["영통구"]);
+  $("regT").value = pick(names, ["강남구","서초구","서울"]);
+  $("reg").checked = isRegulated($("regT").value);
+
+  const chips=$("chips");
+  const chip=t=>{const s=document.createElement("span");s.className="chip";s.textContent=t;chips.append(s);};
+  const rd = DATA.rone.dates; chip(`R-ONE 지수 ${rd[0]} ~ ${rd[rd.length-1]} · 지역 ${names.length}개`);
+  if (DATA.ecos){ const mp = DATA.ecos.series.mortgage_rate.points, last = mp[mp.length-1];
+    chip(`ECOS 주담대 금리 ${last[0]} ${last[1].toFixed(2)}%`);
+    $("rate").value = last[1].toFixed(2); $("rateHint").textContent = `연 %, 기본값 = ECOS ${last[0]}`; }
+  chip("갱신: " + DATA.updated);
+  $("upd").textContent = "데이터 갱신 " + DATA.updated;
+  $("srcR").textContent = DATA.rone.sample ? "(현재 가상 샘플)" : `(항목: ${DATA.rone.item})`;
+  $("srcE").textContent = DATA.ecos && DATA.ecos.sample ? "(현재 가상 샘플)" : "";
+  if (DATA.sample) $("banner").style.display = "block";
+
+  document.querySelectorAll("aside input").forEach(el=>el.addEventListener("input", ()=>{
+    if (el.id==="regT" && DATA.rone.regions[el.value]) $("reg").checked = isRegulated(el.value);
+    render();
+  }));
+  const seg=(id,fn)=>$(id).querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+    $(id).querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));
+    b.setAttribute("aria-pressed","true"); fn(b.dataset.v); render();}));
+  seg("winSeg", v=>WIN=+v); seg("driftSeg", v=>DRIFT=v);
+  drawRates(); render();
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", ()=>{ drawRates(); render(); });
+}
+
+if (window.__DATA__) init(window.__DATA__);
+else fetch("data/data.json", {cache:"no-store"}).then(r=>r.json()).then(init)
+  .catch(e=>{ $("verdict").textContent = "데이터를 불러오지 못했습니다: " + e; });
+</script>
+</body>
+</html>
