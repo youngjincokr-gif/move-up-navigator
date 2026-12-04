@@ -72,6 +72,8 @@ def fetch_rone(key):
             log(f"R-ONE 전체 {total}건")
         part = block[1]["row"] if len(block) > 1 else []
         rows.extend(part)
+        if page == 1 or page % 5 == 0:
+            log(f"R-ONE {page}페이지 · 누적 {len(rows)}/{total}건 (이번 페이지 {len(part)}건)")
         if not part or len(rows) >= total:
             break
         page += 1
