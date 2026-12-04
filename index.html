@@ -62,6 +62,25 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0}
 .seg button{flex:1;border:0;background:var(--surface-2);color:var(--text-secondary);padding:7px 4px;font:inherit;font-size:12.5px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--accent);color:#fff;font-weight:600}
 main{min-width:0}
+:root{--req-bg:#fff7e0;--req-border:#f2a600;--req-ink:#8a5a00}
+@media (prefers-color-scheme: dark){:root{--req-bg:#2e250f;--req-border:#d28e05;--req-ink:#f2c35c}}
+.howto{background:var(--req-bg);border:1px solid var(--req-border);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:12.5px;line-height:1.5}
+.howto b{color:var(--req-ink)}
+.howto .row{display:flex;align-items:center;gap:6px;margin-top:4px}
+.badge{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;margin-left:6px;vertical-align:1px;letter-spacing:-.01em}
+.badge.req{background:var(--req-border);color:#fff}
+.badge.auto{background:var(--accent-soft);color:var(--accent)}
+.badge.opt{background:var(--surface-2);color:var(--text-secondary);border:1px solid var(--border)}
+.grp.req-grp{background:var(--req-bg);border:1px solid var(--req-border);border-radius:10px;padding:10px 10px 6px;margin-top:12px}
+.grp.req-grp:first-of-type{margin-top:0}
+.field.req input{border:1.5px solid var(--req-border);background:var(--surface-1);font-weight:600}
+.field.req label::before{content:"✎ ";color:var(--req-ink);font-weight:700}
+.field.req.done input{border-color:var(--good)}
+.field.req.done label::before{content:"✓ ";color:var(--good)}
+.field.auto input{background:var(--accent-soft);border-color:transparent;color:var(--accent);font-weight:600}
+.progress{font-size:12px;color:var(--req-ink);font-weight:600;margin-top:6px}
+.cta{display:none;margin:0 0 14px;padding:12px 14px;border-radius:12px;border:1.5px dashed var(--req-border);background:var(--req-bg);font-size:14px}
+.cta b{color:var(--req-ink)}
 .card{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:18px}
 .card h2{font-size:18px;margin:0 0 2px;letter-spacing:-.01em}
 .card .sub{color:var(--text-secondary);font-size:13px;margin:0 0 14px}
@@ -113,41 +132,48 @@ footer{color:var(--text-tertiary);font-size:12px;text-align:center;padding:20px 
 
 <div class="wrap layout">
 <aside class="panel" aria-label="입력값">
-  <div class="grp">
-    <h3>1. 지역</h3>
-    <div class="field full"><label for="regC">현재 집 지역</label><input type="text" id="regC" list="regList" autocomplete="off"></div>
-    <div class="field full"><label for="regT">옮기려는 지역</label><input type="text" id="regT" list="regList" autocomplete="off"></div>
+  <div class="howto">
+    <b>사용 방법</b>
+    <div class="row"><span class="badge req" style="margin:0">필수 입력</span> 본인 상황에 맞게 꼭 바꿔 주세요</div>
+    <div class="row"><span class="badge auto" style="margin:0">자동</span> 공공데이터로 채워짐 (수정 가능)</div>
+    <div class="row"><span class="badge opt" style="margin:0">가정값</span> 기본값 그대로 써도 됨</div>
+    <div class="progress" id="reqProgress"></div>
+  </div>
+  <div class="grp req-grp">
+    <h3>1. 지역<span class="badge req">필수 입력</span></h3>
+    <div class="field full req"><label for="regC">현재 집 지역</label><input type="text" id="regC" list="regList" autocomplete="off"></div>
+    <div class="field full req"><label for="regT">옮기려는 지역</label><input type="text" id="regT" list="regList" autocomplete="off"></div>
     <datalist id="regList"></datalist>
     <div class="field full"><label>분석 기간 (통계 추정 구간)</label>
       <div class="seg" id="winSeg">
         <button data-v="36">3년</button><button data-v="60" aria-pressed="true">5년</button><button data-v="120">10년</button><button data-v="0">전체</button>
       </div></div>
   </div>
-  <div class="grp">
-    <h3>2. 가격 · 자금</h3>
-    <div class="field"><label for="pC">현재 집 시세<small>억원</small></label><input type="number" id="pC" value="18" step="0.1"></div>
-    <div class="field"><label for="loanOld">기존 주담대 잔액<small>억원</small></label><input type="number" id="loanOld" value="2" step="0.1"></div>
-    <div class="field"><label for="pT">목표 집 가격<small>억원</small></label><input type="number" id="pT" value="24" step="0.1"></div>
-    <div class="field"><label for="cash">보유 현금<small>억원 (예금·주식 등)</small></label><input type="number" id="cash" value="6" step="0.1"></div>
+  <div class="grp req-grp">
+    <h3>2. 가격 · 자금<span class="badge req">필수 입력</span></h3>
+    <div class="field req"><label for="pC">현재 집 시세<small>억원</small></label><input type="number" id="pC" value="18" step="0.1"></div>
+    <div class="field req"><label for="loanOld">기존 주담대 잔액<small>억원</small></label><input type="number" id="loanOld" value="2" step="0.1"></div>
+    <div class="field req"><label for="pT">목표 집 가격<small>억원</small></label><input type="number" id="pT" value="24" step="0.1"></div>
+    <div class="field req"><label for="cash">보유 현금<small>억원 (예금·주식 등)</small></label><input type="number" id="cash" value="6" step="0.1"></div>
     <label class="check"><input type="checkbox" id="big"> 목표 집 전용 85㎡ 초과 (농특세 0.2%)</label>
   </div>
-  <div class="grp">
-    <h3>3. 대출 조건</h3>
-    <div class="field"><label for="income">연소득<small>만원 (부부합산 가능)</small></label><input type="number" id="income" value="15000" step="100"></div>
-    <div class="field"><label for="otherDebt">기타 부채 연 원리금<small>만원/년</small></label><input type="number" id="otherDebt" value="0" step="100"></div>
-    <div class="field"><label for="rate">주담대 금리<small id="rateHint">연 %</small></label><input type="number" id="rate" value="4.5" step="0.05"></div>
-    <div class="field"><label for="stress">스트레스 가산금리<small>%p, DSR 계산용</small></label><input type="number" id="stress" value="3.0" step="0.25"></div>
-    <div class="field"><label for="term">만기<small>년, 원리금균등</small></label><input type="number" id="term" value="30" step="1"></div>
-    <label class="check"><input type="checkbox" id="reg" checked> <span>목표 지역이 규제지역(LTV 40%, 가격별 한도 적용)<br><small style="color:var(--text-tertiary)">지역명으로 자동 설정되며 직접 바꿀 수 있습니다</small></span></label>
+  <div class="grp req-grp">
+    <h3>3. 소득 · 대출 조건<span class="badge req">필수 입력</span></h3>
+    <div class="field req"><label for="income">연소득<small>만원 (부부합산 가능)</small></label><input type="number" id="income" value="15000" step="100"></div>
+    <div class="field req"><label for="otherDebt">기타 부채 연 원리금<small>만원/년</small></label><input type="number" id="otherDebt" value="0" step="100"></div>
+    <div class="field auto"><label for="rate">주담대 금리<span class="badge auto">자동</span><small id="rateHint">연 %</small></label><input type="number" id="rate" value="4.5" step="0.05"></div>
+    <div class="field"><label for="stress">스트레스 가산금리<span class="badge opt">가정값</span><small>%p, DSR 계산용</small></label><input type="number" id="stress" value="3.0" step="0.25"></div>
+    <div class="field"><label for="term">만기<span class="badge opt">가정값</span><small>년, 원리금균등</small></label><input type="number" id="term" value="30" step="1"></div>
+    <label class="check"><input type="checkbox" id="reg" checked> <span>목표 지역이 규제지역(LTV 40%, 가격별 한도 적용)<span class="badge auto">자동</span><br><small style="color:var(--text-tertiary)">지역명으로 자동 설정되며 직접 바꿀 수 있습니다</small></span></label>
   </div>
   <div class="grp">
-    <h3>4. A안 · 먼저 팔고 나중에 사기</h3>
+    <h3>4. A안 · 먼저 팔고 나중에 사기<span class="badge opt">가정값</span></h3>
     <div class="field"><label for="tA">매도 후 매수까지<small>개월</small></label><input type="number" id="tA" value="4" step="1" min="1" max="24"></div>
     <div class="field"><label for="rentA">임시거주 월비용<small>만원/월</small></label><input type="number" id="rentA" value="300" step="10"></div>
     <div class="field"><label for="moveA">추가 이사·보관비<small>만원 (1회 더 이사)</small></label><input type="number" id="moveA" value="600" step="50"></div>
   </div>
   <div class="grp">
-    <h3>5. B안 · 먼저 사고 나중에 팔기</h3>
+    <h3>5. B안 · 먼저 사고 나중에 팔기<span class="badge opt">가정값</span></h3>
     <div class="field"><label for="mB">기존 집 평균 매도 소요<small>개월 (확률적으로 변동)</small></label><input type="number" id="mB" value="4" step="0.5" min="1"></div>
     <div class="field"><label for="discB">매도 시 할인<small>% (호가 대비)</small></label><input type="number" id="discB" value="2" step="0.5"></div>
     <div class="field"><label for="fireB">기한 임박 급매 추가할인<small>% (6개월 내 못 팔 때)</small></label><input type="number" id="fireB" value="5" step="0.5"></div>
@@ -156,7 +182,7 @@ footer{color:var(--text-tertiary);font-size:12px;text-align:center;padding:20px 
     <div class="field"><label for="deadline">처분조건 기한<small>개월</small></label><input type="number" id="deadline" value="6" step="1"></div>
   </div>
   <div class="grp">
-    <h3>6. 가격 전망 가정</h3>
+    <h3>6. 가격 전망 가정<span class="badge opt">가정값</span></h3>
     <div class="seg" id="driftSeg">
       <button data-v="hist" aria-pressed="true">과거 추세 유지</button><button data-v="zero">추세 없음(중립)</button>
     </div>
@@ -165,6 +191,7 @@ footer{color:var(--text-tertiary);font-size:12px;text-align:center;padding:20px 
 </aside>
 
 <main>
+  <div class="cta" id="cta">👈 지금 결과는 <b>예시 입력값</b> 기준입니다. 왼쪽 <b>노란색 필수 입력 칸</b>을 본인 상황으로 바꾸면 결과가 바로 다시 계산됩니다.</div>
   <section class="kpis" id="kpis" aria-label="핵심 지표"></section>
   <div class="verdict" id="verdict"></div>
 
@@ -595,6 +622,14 @@ function init(data){
   $("srcE").textContent = DATA.ecos && DATA.ecos.sample ? "(현재 가상 샘플)" : "";
   if (DATA.sample) $("banner").style.display = "block";
 
+  const reqFields = [...document.querySelectorAll(".field.req")];
+  const updateReq = () => {
+    const done = reqFields.filter(f=>f.classList.contains("done")).length;
+    $("reqProgress").textContent = done === reqFields.length ? `필수 입력 ${done}/${reqFields.length} 완료 ✓` : `필수 입력 ${done}/${reqFields.length}개 입력함`;
+    $("cta").style.display = done === 0 ? "block" : "none";
+  };
+  reqFields.forEach(f=>{ const el=f.querySelector("input"); el.addEventListener("change", ()=>{ f.classList.add("done"); updateReq(); }); });
+  updateReq();
   document.querySelectorAll("aside input").forEach(el=>el.addEventListener("input", ()=>{
     if (el.id==="regT" && DATA.rone.regions[el.value]) $("reg").checked = isRegulated(el.value);
     render();
