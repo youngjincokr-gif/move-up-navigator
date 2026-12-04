@@ -92,8 +92,34 @@ main{min-width:0}
 .kpi .v{font-size:24px;font-weight:700;margin-top:2px;letter-spacing:-.02em}
 .kpi .n{font-size:12px;color:var(--text-tertiary);margin-top:2px}
 .pos{color:var(--good)} .neg{color:var(--bad)}
-.verdict{margin:14px 0 18px;padding:14px 16px;border-radius:12px;background:var(--accent-soft);font-size:14.5px}
-.verdict b{font-weight:700}
+.concl{background:var(--surface-1);border:2px solid var(--accent);border-radius:16px;padding:18px 20px 16px;margin-bottom:16px;box-shadow:0 4px 18px rgba(27,79,160,.08)}
+.concl-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.concl-h h2{font-size:20px;margin:0;letter-spacing:-.02em}
+.concl-h span{font-size:12px;color:var(--text-tertiary)}
+.qs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:1100px){.qs{grid-template-columns:1fr}}
+.q{border-radius:12px;padding:14px 16px;background:var(--surface-2);border-top:4px solid var(--grid-strong);display:flex;flex-direction:column}
+.q.good{border-top-color:var(--good);background:var(--good-soft)}
+.q.bad{border-top-color:var(--bad);background:var(--bad-soft)}
+.q.info{border-top-color:var(--accent);background:var(--accent-soft)}
+.q.neutral{border-top-color:var(--grid-strong)}
+.q .ask{font-size:12.5px;font-weight:700;color:var(--text-secondary)}
+.q .ans{font-size:24px;font-weight:800;letter-spacing:-.03em;margin:4px 0 2px;line-height:1.25}
+.q.good .ans{color:var(--good)} .q.bad .ans{color:var(--bad)} .q.info .ans{color:var(--accent)}
+.q .one{font-size:14px;font-weight:600;margin-bottom:8px}
+.q ul{margin:0;padding-left:18px;font-size:13px;color:var(--text-secondary);line-height:1.6}
+.q ul b{color:var(--text-primary)}
+.q .tip{margin-top:auto;padding-top:10px;font-size:12.5px;color:var(--text-primary)}
+.q .tip::before{content:"💡 "}
+.split{display:flex;height:10px;border-radius:6px;overflow:hidden;margin:6px 0 4px;gap:2px}
+.split i{display:block;height:100%}
+.split-l{display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-secondary);margin-bottom:8px}
+.range{position:relative;height:28px;margin:6px 0 2px}
+.range .bar{position:absolute;top:12px;height:4px;border-radius:2px;background:var(--grid-strong)}
+.range .zero{position:absolute;top:4px;width:2px;height:20px;background:var(--text-tertiary)}
+.range .dot{position:absolute;top:8px;width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid var(--surface-1);transform:translateX(-6px)}
+.range-l{display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-secondary);margin-bottom:8px}
+.subhead{font-size:13px;font-weight:700;color:var(--text-secondary);margin:4px 0 8px}
 .chartbox{position:relative;height:280px}
 .chartbox.sm{height:220px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
@@ -192,8 +218,9 @@ footer{color:var(--text-tertiary);font-size:12px;text-align:center;padding:20px 
 
 <main>
   <div class="cta" id="cta">👈 지금 결과는 <b>예시 입력값</b> 기준입니다. 왼쪽 <b>노란색 필수 입력 칸</b>을 본인 상황으로 바꾸면 결과가 바로 다시 계산됩니다.</div>
-  <section class="kpis" id="kpis" aria-label="핵심 지표"></section>
-  <div class="verdict" id="verdict"></div>
+  <section class="concl" id="verdict" aria-label="한눈에 보는 결론"></section>
+  <div class="subhead">세부 지표</div>
+  <section class="kpis" id="kpis" aria-label="핵심 지표" style="margin-bottom:18px"></section>
 
   <section class="card">
     <h2><span class="step">모듈 ①</span>두 지역 가격 차이 분석</h2>
@@ -351,6 +378,7 @@ function simulate(S, inp, bridgeAmt){
   const rho = Math.max(-0.99, Math.min(0.99, S.rho)), k = Math.sqrt(1-rho*rho);
   const pGeo = 1/Math.max(1, inp.mB);
   const A=[], B=[], W=[], tB=[]; let forced=0;
+  const C={aRise:0,aFixed:0,bLoss:0,bBridge:0,bHold:0};
   for (let s=0; s<N; s++){
     // 24개월 경로 생성
     let cumC=[0], cumT=[0];
@@ -361,21 +389,26 @@ function simulate(S, inp, bridgeAmt){
     }
     // A안
     const tA = Math.min(24, Math.max(1, Math.round(inp.tA)));
-    A.push(inp.pT*(Math.exp(cumT[tA])-1) + inp.rentA*tA + inp.moveA);
+    const aRise = inp.pT*(Math.exp(cumT[tA])-1), aFixed = inp.rentA*tA + inp.moveA;
+    C.aRise += aRise; C.aFixed += aFixed;
+    A.push(aRise + aFixed);
     // B안: 매도 소요기간 (기하분포)
     let t = 1; while (r() > pGeo && t < 60) t++;
     let disc = inp.discB, isForced = false;
     if (t > inp.deadline){ t = inp.deadline; disc += inp.fireB; isForced = true; forced++; }
     t = Math.min(24, t);
     const sale = inp.pC*Math.exp(cumC[t])*(1-disc);
-    B.push((inp.pC - sale) + bridgeAmt*inp.bridgeR*t/12 + inp.holdB*t);
+    const bLoss = inp.pC - sale, bBridge = bridgeAmt*inp.bridgeR*t/12, bHold = inp.holdB*t;
+    C.bLoss += bLoss; C.bBridge += bBridge; C.bHold += bHold;
+    B.push(bLoss + bBridge + bHold);
     tB.push(t);
     // 12개월 대기
     W.push((inp.pT*Math.exp(cumT[12]) - inp.pC*Math.exp(cumC[12])) - (inp.pT - inp.pC));
   }
   const sum = a => { const s=[...a].sort((x,y)=>x-y);
     return {mean:mean(a), med:quantile(s,.5), p05:quantile(s,.05), p95:quantile(s,.95), sorted:s}; };
-  return {A:sum(A), B:sum(B), W:sum(W), rawA:A, rawB:B, pForced:forced/N, tB:mean(tB),
+  Object.keys(C).forEach(k=>C[k]/=N);
+  return {C, A:sum(A), B:sum(B), W:sum(W), rawA:A, rawB:B, pForced:forced/N, tB:mean(tB),
           pBetter: A.reduce((c,x,i)=>c+(x<B[i]?1:0),0)/N};
 }
 
@@ -441,18 +474,8 @@ function render(){
   addK("B안 브릿지 필요액", fmtWon(bridge), "먼저 살 때 매도 전까지 메울 돈");
   addK("B안 기한 내 매도 실패 확률", pct(sim.pForced,0), `${inp.deadline}개월 안에 못 팔아 급매할 확률`, sim.pForced>0.3?"neg":"");
 
-  /* 결론 문장 */
-  const better = sim.A.mean < sim.B.mean ? "A안(먼저 팔기)" : "B안(먼저 사기)";
-  const diff = Math.abs(sim.A.mean - sim.B.mean);
-  const v = $("verdict");
-  v.innerHTML = "";
-  const parts = [];
-  parts.push(surplus >= 0
-    ? `현재 조건이면 <b>자금은 ${fmtWon(surplus)} 여유</b>가 있습니다.`
-    : `현재 조건이면 <b>${fmtWon(-surplus)}이 부족</b>합니다. 목표가를 낮추거나 현금을 더 확보해야 합니다.`);
-  parts.push(`순서는 <b>${better}</b>의 기대 추가비용이 ${fmtWon(diff)} 적고, 시뮬레이션 ${pct(better.startsWith("A")?sim.pBetter:1-sim.pBetter,0)}에서 더 유리했습니다.`);
-  parts.push(`1년 기다리면 갈아타는 데 필요한 차액이 평균 <b>${fmtWon(sim.W.mean, true)}</b> 변합니다(90% 구간 ${fmtWon(sim.W.p05,true)} ~ ${fmtWon(sim.W.p95,true)}).`);
-  v.innerHTML = parts.join(" ");
+  /* 결론 카드 */
+  renderConclusion({inp, L, surplus, own, sim, S, nameC, nameT, bridge});
 
   /* 모듈 ① 차트 */
   const labels = pts.map(p=>p[0]);
@@ -533,6 +556,92 @@ function render(){
     ["판단", sim.W.mean>0 ? "기다릴수록 불리한 쪽" : "기다려도 불리하지 않은 쪽"]]));
 }
 
+function maxAffordable(inp, own){
+  // 자기자금(own)으로 살 수 있는 최대 목표가: 소요자금 − 대출한도 ≤ own 을 만족하는 가장 높은 가격 (이분법)
+  const gap = pT => { const x = {...inp, pT}; const L = loanCalc(x);
+    return own - (pT + acqTax(pT, inp.big).total + brokerFee(pT) + 300*MAN - L.lim); };
+  let lo = 0, hi = 300*EOK;
+  if (gap(lo) < 0) return 0;
+  for (let i=0;i<60;i++){ const m=(lo+hi)/2; if (gap(m) >= 0) lo=m; else hi=m; }
+  return lo;
+}
+function el(tag, cls, html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
+function renderConclusion(c){
+  const {inp, L, surplus, own, sim, S, nameC, nameT, bridge} = c;
+  const box = $("verdict"); box.innerHTML = "";
+  const head = el("div","concl-h");
+  head.append(el("h2",null,"한눈에 보는 결론"), el("span",null,`${shortName(nameC)} → ${shortName(nameT)} · 시뮬레이션 5,000회`));
+  box.append(head);
+  const qs = el("div","qs"); box.append(qs);
+
+  /* ① 자금 */
+  const maxP = maxAffordable(inp, own);
+  const q1 = el("div", "q " + (surplus>=0 ? "good" : "bad"));
+  q1.append(el("div","ask","① 지금 옮길 수 있나요? (자금)"));
+  q1.append(el("div","ans", surplus>=0 ? `가능 · ${fmtWon(surplus)} 여유` : `${fmtWon(-surplus)} 부족`));
+  q1.append(el("div","one", surplus>=0 ? "매도대금·현금·대출로 잔금까지 치를 수 있습니다." : "지금 조건으로는 잔금을 다 치를 수 없습니다."));
+  q1.append(el("ul",null,
+    `<li>쓸 수 있는 돈: 매도 순수입+현금 <b>${fmtWon(own)}</b> + 대출 <b>${fmtWon(L.lim)}</b></li>
+     <li>필요한 돈: 목표가+취득세·중개보수·이사비 <b>${fmtWon(own + L.lim - surplus)}</b></li>
+     <li>대출은 <b>${{ltv:"LTV 비율", cap:"주택가격별 대출 한도", dsr:"소득 대비 상환능력(DSR)"}[L.bind]}</b> 때문에 ${fmtWon(L.lim)}에서 막힙니다</li>`));
+  q1.append(el("div","tip", surplus>=0
+    ? `이 조건이면 목표가 <b>약 ${(maxP/EOK).toFixed(1)}억</b>까지 가능합니다.`
+    : `목표가를 <b>약 ${(maxP/EOK).toFixed(1)}억 이하</b>로 낮추거나, 현금을 ${fmtWon(-surplus)} 더 마련하면 가능합니다.`));
+  qs.append(q1);
+
+  /* ② 순서 */
+  const aWins = sim.A.mean <= sim.B.mean;
+  const pWin = aWins ? sim.pBetter : 1 - sim.pBetter;
+  const diff = Math.abs(sim.A.mean - sim.B.mean);
+  const strength = pWin >= 0.8 ? "뚜렷하게 유리" : pWin >= 0.6 ? "다소 유리" : "차이가 크지 않음";
+  const q2 = el("div", "q " + (pWin >= 0.6 ? "info" : "neutral"));
+  q2.append(el("div","ask","② 먼저 팔까, 먼저 살까? (순서)"));
+  q2.append(el("div","ans", pWin < 0.6 ? "비슷함 · 상황 따라 선택" : (aWins ? "먼저 팔기(A안) 추천" : "먼저 사기(B안) 추천")));
+  q2.append(el("div","one", `5,000번 중 <b>${Math.round(pWin*100)}%</b>에서 ${aWins?"A안":"B안"}이 쌌습니다 → ${strength}`.replace(/<b>|<\/b>/g,"")));
+  const sp = el("div","split");
+  const pa = sim.pBetter*100;
+  sp.innerHTML = `<i style="width:${pa}%;background:${css("--series-1")}"></i><i style="width:${100-pa}%;background:${css("--series-2")}"></i>`;
+  q2.append(sp);
+  q2.append(el("div","split-l",`<span>A안이 쌌던 경우 ${Math.round(pa)}%</span><span>B안이 쌌던 경우 ${Math.round(100-pa)}%</span>`));
+  const C = sim.C;
+  const bBiggest = [["브릿지 대출 이자",C.bBridge],["기존 집 할인·급매 손실",C.bLoss],["이중 보유비",C.bHold]].sort((x,y)=>y[1]-x[1])[0];
+  const aBiggest = C.aRise > C.aFixed ? ["그사이 목표 집 가격 상승", C.aRise] : ["임시거주·이사비", C.aFixed];
+  q2.append(el("ul",null,
+    `<li>평균 추가비용: A안 <b>${fmtWon(sim.A.mean)}</b> vs B안 <b>${fmtWon(sim.B.mean)}</b> (차이 ${fmtWon(diff)})</li>
+     <li>A안의 가장 큰 비용: ${aBiggest[0]} <b>${fmtWon(aBiggest[1])}</b></li>
+     <li>B안의 가장 큰 비용: ${bBiggest[0]} <b>${fmtWon(bBiggest[1])}</b></li>`));
+  q2.append(el("div","tip", bridge > 0 && bBiggest[0]==="브릿지 대출 이자"
+    ? `먼저 사려면 매도 전까지 <b>${fmtWon(bridge)}</b>를 따로 빌려야 해서 B안이 비쌉니다.`
+    : (aWins ? "목표 지역 가격이 빨리 오르면 A안의 비용이 커집니다." : "기존 집이 늦게 팔리면 B안의 비용이 커집니다.")));
+  qs.append(q2);
+
+  /* ③ 타이밍 */
+  const W = sim.W, half = (W.p95 - W.p05)/2;
+  const flat = Math.abs(W.mean) < half*0.25;
+  const q3 = el("div", "q " + (flat ? "neutral" : (W.mean>0 ? "bad" : "good")));
+  q3.append(el("div","ask","③ 1년 기다리면 손해인가요? (타이밍)"));
+  q3.append(el("div","ans", flat ? "평균적으론 비슷" : (W.mean>0 ? "기다리면 불리" : "기다려도 유리")));
+  q3.append(el("div","one", flat
+    ? `1년 뒤 필요한 차액 변화는 평균 ${fmtWon(W.mean,true)}로 작지만, 결과 폭이 넓습니다.`
+    : (W.mean>0 ? `1년 뒤 평균 ${fmtWon(W.mean)} 더 필요 — 목표 지역이 더 빨리 오르는 추세입니다.`
+                : `1년 뒤 평균 ${fmtWon(-W.mean)} 덜 필요 — 현재 지역이 더 빨리 오르는 추세입니다.`)));
+  // 범위 막대
+  const lo = Math.min(W.p05, 0), hi = Math.max(W.p95, 0), span = (hi-lo)||1, pos = x => ((x-lo)/span*100).toFixed(1)+"%";
+  const rg = el("div","range");
+  rg.innerHTML = `<div class="bar" style="left:${pos(W.p05)};width:${((W.p95-W.p05)/span*100).toFixed(1)}%"></div>
+    <div class="zero" style="left:${pos(0)}"></div><div class="dot" style="left:${pos(W.mean)}"></div>`;
+  q3.append(rg);
+  q3.append(el("div","range-l",`<span>좋은 경우 ${fmtWon(W.p05,true)}</span><span>나쁜 경우 ${fmtWon(W.p95,true)}</span>`));
+  const pUp = W.sorted.findIndex(x=>x>0), prUp = pUp<0 ? 0 : 1 - pUp/W.sorted.length;
+  q3.append(el("ul",null,
+    `<li>지금 필요한 차액(목표−현재): <b>${fmtWon(inp.pT-inp.pC)}</b></li>
+     <li>1년 뒤 차액이 <b>커질 확률 ${Math.round(prUp*100)}%</b>, 줄어들 확률 ${Math.round((1-prUp)*100)}%</li>
+     <li>추정 근거: ${shortName(nameC)} 연 ${pct(Math.exp(12*S.mc)-1)}, ${shortName(nameT)} 연 ${pct(Math.exp(12*S.mt)-1)} 상승 추세</li>`));
+  q3.append(el("div","tip", flat
+    ? "서두를 이유도, 기다릴 이유도 뚜렷하지 않습니다. 자금 준비 상황에 맞춰 결정하세요."
+    : (W.mean>0 ? "자금이 준비됐다면 늦추지 않는 편이 유리할 수 있습니다." : "급하지 않다면 시장을 지켜볼 여유가 있습니다.")));
+  qs.append(q3);
+}
 function shortName(n){ const p=n.split(">"); return p.length>1 ? p.slice(-2).join(" ") : n; }
 
 /* ---------------- 차트 ---------------- */
