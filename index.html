@@ -706,7 +706,7 @@ function renderConclusion(c){
   box.append(el("div","disc-box", `<span>ⓘ</span><div><b>참고용 계산 결과입니다.</b> 실제 대출 한도는 금융기관 심사로, 세금은 개인 상황에 따라 결정됩니다. 대출·세금 결정 전에는 반드시 은행과 세무 전문가에게 확인하세요. 이 페이지는 투자·세무·법률 자문이 아니며, 계산 결과로 생긴 손해에 책임지지 않습니다. (대출·세금 기준일 ${RULES_DATE})</div>`));
   box.append(el("div","disclaim", `※ ②·③은 집값 예측이 아니라, 분석 기간(${WIN?WIN/12+"년":"전체"})의 과거 흐름이 이어진다고 가정한 위험 시뮬레이션입니다. 가격 전망 가정을 "추세 없음"으로 바꿔 결과가 달라지는지 함께 확인하세요.`));
 }
-function shortName(n){ const p=n.split(">"); return p.length>1 ? p.slice(-2).join(" ") : n; }
+function shortName(n){ const p=n.split(">").filter((x,i)=>i===0||!/(권|지역)$/.test(x)); return p.length>1 ? p.slice(-2).join(" ") : n; }
 
 /* ---------------- 차트 ---------------- */
 const crosshair = { id:"crosshair", afterDraw(c){
