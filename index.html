@@ -67,6 +67,7 @@ main{min-width:0}
 .howto{background:var(--req-bg);border:1px solid var(--req-border);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:12.5px;line-height:1.5}
 .howto b{color:var(--req-ink)}
 .howto .row{display:flex;align-items:center;gap:6px;margin-top:4px}
+.howto .badge{white-space:nowrap;flex:none}
 .badge{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;margin-left:6px;vertical-align:1px;letter-spacing:-.01em}
 .badge.req{background:var(--req-border);color:#fff}
 .badge.auto{background:var(--accent-soft);color:var(--accent)}
@@ -119,6 +120,22 @@ main{min-width:0}
 .range .zero{position:absolute;top:4px;width:2px;height:20px;background:var(--text-tertiary)}
 .range .dot{position:absolute;top:8px;width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid var(--surface-1);transform:translateX(-6px)}
 .range-l{display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-secondary);margin-bottom:8px}
+.info-btn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:0;
+  background:var(--accent);color:#fff;font-size:11px;font-weight:800;margin-left:6px;cursor:pointer;vertical-align:1px;font-family:inherit}
+.pop{position:fixed;z-index:50;width:300px;background:var(--surface-1);border:1.5px solid var(--accent);border-radius:12px;
+  box-shadow:0 10px 30px rgba(0,0,0,.18);padding:14px 16px;font-size:13px;line-height:1.6;display:none}
+.pop.show{display:block}
+.pop h4{margin:0 0 6px;font-size:14px;color:var(--accent)}
+.pop table{font-size:12.5px;margin:6px 0}
+.pop td,.pop th{padding:4px 6px;white-space:normal;text-align:left}
+.pop td:first-child{white-space:nowrap;font-weight:600;color:var(--text-secondary)}
+.pop .x{position:absolute;top:6px;right:8px;border:0;background:none;font-size:16px;cursor:pointer;color:var(--text-tertiary)}
+.pop::before{content:"";position:absolute;left:-8px;top:var(--arrow-top,20px);border:8px solid transparent;border-left:0;border-right-color:var(--accent)}
+.hint{font-size:11.5px;color:var(--text-secondary);margin-top:6px;line-height:1.5}
+.affects{font-size:11.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:5px 8px;margin:-2px 0 8px;line-height:1.45}
+.notpred{display:flex;gap:10px;align-items:flex-start;background:var(--warn-soft);border:1px solid var(--warn);color:var(--text-primary);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.55;margin:0 0 14px}
+.notpred b{color:var(--warn)}
+.concl .disclaim{font-size:12px;color:var(--text-secondary);margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
 .subhead{font-size:13px;font-weight:700;color:var(--text-secondary);margin:4px 0 8px}
 .chartbox{position:relative;height:280px}
 .chartbox.sm{height:220px}
@@ -149,7 +166,6 @@ footer{color:var(--text-tertiary);font-size:12px;text-align:center;padding:20px 
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <div class="eyebrow">부동산금융모델링 · Open API 활용 프로젝트</div>
   <h1>갈아타기 내비게이터</h1>
   <p class="lede">1주택자가 상급지로 옮길 때 <b>① 지금 옮길 수 있는가(자금)</b>, <b>② 먼저 팔까 먼저 살까(순서)</b>, <b>③ 기다리면 손해인가(가격 차이 리스크)</b>를 한국부동산원 R-ONE 가격지수와 한국은행 ECOS 금리로 계산합니다.</p>
   <div class="chips" id="chips"></div>
@@ -162,7 +178,7 @@ footer{color:var(--text-tertiary);font-size:12px;text-align:center;padding:20px 
     <b>사용 방법</b>
     <div class="row"><span class="badge req" style="margin:0">필수 입력</span> 본인 상황에 맞게 꼭 바꿔 주세요</div>
     <div class="row"><span class="badge auto" style="margin:0">자동</span> 공공데이터로 채워짐 (수정 가능)</div>
-    <div class="row"><span class="badge opt" style="margin:0">가정값</span> 기본값 그대로 써도 됨</div>
+    <div class="row"><span class="badge opt" style="margin:0">가정값</span> 기본값 사용 가능 · 바꾸면 더 정확</div>
     <div class="progress" id="reqProgress"></div>
   </div>
   <div class="grp req-grp">
@@ -170,10 +186,11 @@ footer{color:var(--text-tertiary);font-size:12px;text-align:center;padding:20px 
     <div class="field full req"><label for="regC">현재 집 지역</label><input type="text" id="regC" list="regList" autocomplete="off"></div>
     <div class="field full req"><label for="regT">옮기려는 지역</label><input type="text" id="regT" list="regList" autocomplete="off"></div>
     <datalist id="regList"></datalist>
-    <div class="field full"><label>분석 기간 (통계 추정 구간)</label>
+    <div class="field full"><label>분석 기간 (통계 추정 구간)<button type="button" class="info-btn" id="winInfo" aria-label="분석 기간 설명 보기" aria-expanded="false">?</button></label>
       <div class="seg" id="winSeg">
         <button data-v="36">3년</button><button data-v="60" aria-pressed="true">5년</button><button data-v="120">10년</button><button data-v="0">전체</button>
-      </div></div>
+      </div>
+      <div class="hint">과거 몇 년치 시세로 상승률·변동성을 계산할지 정합니다. <b>짧게</b> 잡으면 최근 분위기가, <b>길게</b> 잡으면 장기 평균이 반영됩니다.</div></div>
   </div>
   <div class="grp req-grp">
     <h3>2. 가격 · 자금<span class="badge req">필수 입력</span></h3>
@@ -194,12 +211,14 @@ footer{color:var(--text-tertiary);font-size:12px;text-align:center;padding:20px 
   </div>
   <div class="grp">
     <h3>4. A안 · 먼저 팔고 나중에 사기<span class="badge opt">가정값</span></h3>
+    <div class="affects">결론 ②(순서 비교)에만 영향 · 자금 계산 ①에는 영향 없음</div>
     <div class="field"><label for="tA">매도 후 매수까지<small>개월</small></label><input type="number" id="tA" value="4" step="1" min="1" max="24"></div>
     <div class="field"><label for="rentA">임시거주 월비용<small>만원/월</small></label><input type="number" id="rentA" value="300" step="10"></div>
     <div class="field"><label for="moveA">추가 이사·보관비<small>만원 (1회 더 이사)</small></label><input type="number" id="moveA" value="600" step="50"></div>
   </div>
   <div class="grp">
     <h3>5. B안 · 먼저 사고 나중에 팔기<span class="badge opt">가정값</span></h3>
+    <div class="affects">결론 ②(순서 비교)에 영향 · 특히 <b>평균 매도 소요</b>가 결과를 크게 바꿉니다</div>
     <div class="field"><label for="mB">기존 집 평균 매도 소요<small>개월 (확률적으로 변동)</small></label><input type="number" id="mB" value="4" step="0.5" min="1"></div>
     <div class="field"><label for="discB">매도 시 할인<small>% (호가 대비)</small></label><input type="number" id="discB" value="2" step="0.5"></div>
     <div class="field"><label for="fireB">기한 임박 급매 추가할인<small>% (6개월 내 못 팔 때)</small></label><input type="number" id="fireB" value="5" step="0.5"></div>
@@ -209,10 +228,11 @@ footer{color:var(--text-tertiary);font-size:12px;text-align:center;padding:20px 
   </div>
   <div class="grp">
     <h3>6. 가격 전망 가정<span class="badge opt">가정값</span></h3>
+    <div class="affects">결론 ②·③에 영향</div>
     <div class="seg" id="driftSeg">
       <button data-v="hist" aria-pressed="true">과거 추세 유지</button><button data-v="zero">추세 없음(중립)</button>
     </div>
-    <p class="note" style="margin-top:6px">변동성·상관계수는 두 경우 모두 과거 데이터에서 추정합니다. 시뮬레이션 5,000회.</p>
+    <p class="note" style="margin-top:6px"><b>과거 추세 유지</b>: 분석 기간의 평균 상승률이 앞으로도 이어진다고 가정합니다.<br><b>추세 없음</b>: 오르내림의 폭만 반영하고 평균 상승률은 0으로 둡니다. 집값 방향을 판단하지 않는 보수적 비교에 적합합니다.</p>
   </div>
 </aside>
 
@@ -248,6 +268,7 @@ footer{color:var(--text-tertiary);font-size:12px;text-align:center;padding:20px 
 
   <section class="card">
     <h2><span class="step">모듈 ③④</span>순서 시나리오 비교 · 몬테카를로 리스크</h2>
+    <div class="notpred"><span>⚠️</span><div><b>집값 예측 모델이 아닙니다.</b> 과거 데이터에서 계산한 평균 상승률·변동성·상관계수를 그대로 이어서, "과거처럼 움직인다면" 가능한 가격 경로 5,000개를 무작위로 그린 결과입니다(기하 브라운 운동). 금리·공급·정책 변화는 반영하지 않으므로 <b>방향 예측보다 위험의 크기를 비교하는 용도</b>로 보세요.</div></div>
     <p class="sub">"지금 바로 팔고 바로 사는 것"을 기준(0원)으로, 각 안이 추가로 치르는 비용의 분포입니다. 두 지역 가격은 과거 수익률의 평균·변동성·상관계수로 함께 움직이도록 시뮬레이션합니다.</p>
     <div class="scen" id="scen"></div>
     <div class="chartbox"><canvas id="chHist" role="img" aria-label="시나리오별 추가비용 분포"></canvas></div>
@@ -282,6 +303,7 @@ footer{color:var(--text-tertiary);font-size:12px;text-align:center;padding:20px 
     <p>(r<sup>현재</sup>, r<sup>목표</sup>)를 이변량 정규분포로 생성(상관 ρ). <b>A안</b> 추가비용 = 목표 집 가격 상승분(T<sub>A</sub>개월) + 임시거주비 × T<sub>A</sub> + 추가 이사비. <b>B안</b> 매도 소요기간 T<sub>B</sub>는 평균 m개월의 기하분포. T<sub>B</sub>가 처분 기한을 넘으면 기한 시점에 급매(추가 할인) 처분합니다. B안 추가비용 = 현재 집 가격 하락분 + 매도 할인 + 브릿지 이자(부족자금 × 금리 × T<sub>B</sub>) + 이중 보유비 × T<sub>B</sub>.</p>
     <h3>한계</h3>
     <ul>
+      <li><b>집값을 예측하지 않습니다.</b> 과거 평균 상승률과 변동성을 그대로 연장한 확률 시뮬레이션(기하 브라운 운동)이며, 금리·공급·정책 같은 설명 변수는 쓰지 않습니다. 분석 기간을 어떻게 잡느냐에 따라 결과가 달라집니다.</li>
       <li>지역 지수는 지역 평균 흐름이며 개별 단지 가격과 다를 수 있습니다.</li>
       <li>정규분포 가정이라 급락 같은 꼬리 위험을 과소평가할 수 있습니다.</li>
       <li>대출 규제·세율은 2026년 12월 시점 기준을 단순화한 것입니다. 실제 한도는 금융기관 심사로 결정됩니다.</li>
@@ -289,6 +311,17 @@ footer{color:var(--text-tertiary);font-size:12px;text-align:center;padding:20px 
     </ul>
   </section>
 </main>
+</div>
+<div class="pop" id="winPop" role="dialog" aria-labelledby="winPopT">
+  <button class="x" type="button" aria-label="닫기">×</button>
+  <h4 id="winPopT">분석 기간이란?</h4>
+  <div>미래 가격을 시뮬레이션할 때 쓰는 세 숫자(<b>평균 상승률·변동성·두 지역 상관계수</b>)를 <b>과거 몇 년치 데이터로 계산할지</b> 정하는 값입니다.</div>
+  <table><thead><tr><th></th><th>짧게 (3년)</th><th>길게 (10년·전체)</th></tr></thead><tbody>
+    <tr><td>반영</td><td>최근 시장 분위기</td><td>여러 상승·하락기의 평균</td></tr>
+    <tr><td>장점</td><td>요즘 흐름에 민감</td><td>숫자가 안정적</td></tr>
+    <tr><td>단점</td><td>일시적 급등락에 흔들림</td><td>최근 변화를 늦게 반영</td></tr>
+  </tbody></table>
+  <div>예) 강남구는 5년 평균으로는 연 3%대 상승이지만, 최근 1년은 보합이었습니다. 기간을 바꿔 결과가 얼마나 달라지는지 비교해 보세요.</div>
 </div>
 <footer>갈아타기 내비게이터 · 데이터: 한국부동산원 R-ONE, 한국은행 ECOS · <span id="upd"></span></footer>
 
@@ -641,6 +674,7 @@ function renderConclusion(c){
     ? "서두를 이유도, 기다릴 이유도 뚜렷하지 않습니다. 자금 준비 상황에 맞춰 결정하세요."
     : (W.mean>0 ? "자금이 준비됐다면 늦추지 않는 편이 유리할 수 있습니다." : "급하지 않다면 시장을 지켜볼 여유가 있습니다.")));
   qs.append(q3);
+  box.append(el("div","disclaim", `※ ②·③은 집값 예측이 아니라, 분석 기간(${WIN?WIN/12+"년":"전체"})의 과거 흐름이 이어진다고 가정한 위험 시뮬레이션입니다. 가격 전망 가정을 "추세 없음"으로 바꿔 결과가 달라지는지 함께 확인하세요.`));
 }
 function shortName(n){ const p=n.split(">"); return p.length>1 ? p.slice(-2).join(" ") : n; }
 
@@ -747,6 +781,23 @@ function init(data){
     $(id).querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));
     b.setAttribute("aria-pressed","true"); fn(b.dataset.v); render();}));
   seg("winSeg", v=>WIN=+v); seg("driftSeg", v=>DRIFT=v);
+  const pop=$("winPop"), btn=$("winInfo");
+  const place=()=>{ const r=btn.getBoundingClientRect(), panel=document.querySelector("aside.panel").getBoundingClientRect();
+    const w=300, vw=window.innerWidth; let left=panel.right+14, top=Math.max(10, r.top-20);
+    if (left+w > vw-10) { left=Math.max(10, Math.min(r.left-20, vw-w-10)); top=r.bottom+10; pop.style.setProperty("--arrow-top","-100px"); }
+    else pop.style.setProperty("--arrow-top", (r.top-top+1)+"px");
+    top=Math.min(top, window.innerHeight-pop.offsetHeight-10);
+    pop.style.left=left+"px"; pop.style.top=top+"px"; };
+  const open=()=>{ pop.classList.add("show"); btn.setAttribute("aria-expanded","true"); place(); };
+  const close=()=>{ pop.classList.remove("show"); btn.setAttribute("aria-expanded","false"); };
+  btn.addEventListener("click", e=>{ e.stopPropagation(); open(); });
+  btn.addEventListener("mouseenter", open);
+  pop.querySelector(".x").addEventListener("click", close);
+  document.addEventListener("click", e=>{ if(!pop.contains(e.target) && e.target!==btn) close(); });
+  document.addEventListener("keydown", e=>{ if(e.key==="Escape") close(); });
+  window.addEventListener("resize", ()=>pop.classList.contains("show")&&place());
+  document.querySelector("aside.panel").addEventListener("scroll", ()=>pop.classList.contains("show")&&place());
+  window.addEventListener("scroll", ()=>pop.classList.contains("show")&&place());
   drawRates(); render();
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", ()=>{ drawRates(); render(); });
 }
