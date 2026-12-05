@@ -62,6 +62,11 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0}
 .seg button{flex:1;border:0;background:var(--surface-2);color:var(--text-secondary);padding:7px 4px;font:inherit;font-size:12.5px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--accent);color:#fff;font-weight:600}
 main{min-width:0}
+.regsel{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.regsel select{text-align:left;padding:7px 6px;font-size:13.5px}
+.regsel select[hidden]{display:none}
+.field.req .regsel select{border:1.5px solid var(--req-border);background:var(--surface-1);font-weight:600}
+.field.req.done .regsel select{border-color:var(--good)}
 :root{--req-bg:#fff7e0;--req-border:#f2a600;--req-ink:#8a5a00}
 @media (prefers-color-scheme: dark){:root{--req-bg:#2e250f;--req-border:#d28e05;--req-ink:#f2c35c}}
 .howto{background:var(--req-bg);border:1px solid var(--req-border);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:12.5px;line-height:1.5}
@@ -191,9 +196,12 @@ footer .meta{margin-top:14px;color:var(--text-tertiary);font-size:12px}
   </div>
   <div class="grp req-grp">
     <h3>1. 지역<span class="badge req">필수 입력</span></h3>
-    <div class="field full req"><label for="regC">현재 집 지역</label><input type="text" id="regC" list="regList" autocomplete="off"></div>
-    <div class="field full req"><label for="regT">옮기려는 지역</label><input type="text" id="regT" list="regList" autocomplete="off"></div>
-    <datalist id="regList"></datalist>
+    <div class="field full req"><label>현재 집 지역</label>
+      <div class="regsel" data-side="C"><select aria-label="현재 집 시·도"></select><select aria-label="현재 집 시·군·구"></select><select aria-label="현재 집 구"></select></div>
+      <input type="hidden" id="regC"></div>
+    <div class="field full req"><label>옮기려는 지역</label>
+      <div class="regsel" data-side="T"><select aria-label="옮기려는 곳 시·도"></select><select aria-label="옮기려는 곳 시·군·구"></select><select aria-label="옮기려는 곳 구"></select></div>
+      <input type="hidden" id="regT"></div>
     <div class="field full"><label>분석 기간 (통계 추정 구간)<button type="button" class="info-btn" id="winInfo" aria-label="분석 기간 설명 보기" aria-expanded="false">?</button></label>
       <div class="seg" id="winSeg">
         <button data-v="36">3년</button><button data-v="60" aria-pressed="true">5년</button><button data-v="120">10년</button><button data-v="0">전체</button>
@@ -409,7 +417,7 @@ function annuityFactor(rateYr, years){ // 원금 1원당 연 원리금
   if (i === 0) return 12/n;
   return 12 * i*Math.pow(1+i,n)/(Math.pow(1+i,n)-1);
 }
-const REG_KEYS = ["서울","과천","광명","영통","장안","팔달","분당","수정","중원","동안","수지","의왕","하남"];
+const REG_KEYS = ["서울","과천","광명","영통","장안","팔달","성남","분당","수정","중원","동안","수지","의왕","하남"];
 function isRegulated(name){ return REG_KEYS.some(k => name.includes(k)); }
 
 /* ---------------- 데이터 준비 ---------------- */
@@ -774,14 +782,84 @@ function drawRates(){
 }
 
 /* ---------------- 초기화 ---------------- */
+/* ---------------- 지역 선택: 시·도 → 시·군·구 → 구 ----------------
+   R-ONE 지역명은 "경기>경부2권>수원시>영통구"처럼 부동산원 권역(○○권, ○○지역)이 끼어 있어
+   권역 단계를 빼고 행정구역 단계만으로 고르게 합니다. */
+let REGION_ROOT = null;
+const TOP_ORDER = ["전국","수도권","서울","경기","인천","지방권"];
+function buildRegionTree(names){
+  const root = {label:"", key:null, children:new Map()};
+  for (const n of names){
+    const parts = n.split(">");
+    if (parts.length > 1 && /(권|지역)$/.test(parts[parts.length-1])) continue;   // 권역 합계는 선택지에서 제외
+    const path = parts.filter((x,i)=>i===0 || !/(권|지역)$/.test(x));
+    let node = root;
+    for (const seg of path){
+      if (!node.children.has(seg)) node.children.set(seg, {label:seg, key:null, children:new Map()});
+      node = node.children.get(seg);
+    }
+    node.key = n;
+  }
+  const order = s => { const i = TOP_ORDER.indexOf(s); return i < 0 ? (s === "지방권" ? 99 : 50) : (s === "지방권" ? 99 : i); };
+  root.children = new Map([...root.children.entries()].sort((a,b)=>order(a[0])-order(b[0]) || a[0].localeCompare(b[0],"ko")));
+  REGION_ROOT = root;
+}
+function regionPath(name){
+  const parts = name.split(">");
+  return parts.filter((x,i)=>i===0 || !/(권|지역)$/.test(x));
+}
+function fillSelect(sel, node, chosen, withAll){
+  sel.innerHTML = "";
+  if (withAll){ const o=document.createElement("option"); o.value="__all"; o.textContent=`${node.label} 전체`; o.disabled = !node.key; sel.append(o); }
+  for (const [lab, ch] of node.children){
+    const o=document.createElement("option"); o.value=lab; o.textContent=lab;
+    o.disabled = !ch.key && ch.children.size === 0; sel.append(o);
+  }
+  sel.value = chosen ?? (withAll ? "__all" : sel.options[0]?.value);
+  sel.hidden = !withAll ? false : node.children.size === 0;
+}
+function setRegion(side, name){
+  const box = document.querySelector(`.regsel[data-side='${side}']`), [s1,s2,s3] = box.querySelectorAll("select");
+  const path = regionPath(name);
+  fillSelect(s1, REGION_ROOT, path[0], false);
+  const n1 = REGION_ROOT.children.get(s1.value);
+  fillSelect(s2, n1, path[1] ?? "__all", true);
+  const n2 = s2.value === "__all" ? null : n1.children.get(s2.value);
+  if (n2) fillSelect(s3, n2, path[2] ?? "__all", true); else { s3.innerHTML=""; s3.hidden = true; }
+  const node = (n2 && s3.value && s3.value !== "__all") ? n2.children.get(s3.value) : (n2 || n1);
+  $("reg"+side).value = node.key || name;
+}
+function onRegionChange(side, level){
+  const box = document.querySelector(`.regsel[data-side='${side}']`), [s1,s2,s3] = box.querySelectorAll("select");
+  const n1 = REGION_ROOT.children.get(s1.value);
+  let node = n1;
+  if (level === 1){ fillSelect(s2, n1, "__all", true); s3.innerHTML=""; s3.hidden=true; }
+  else {
+    const n2 = s2.value === "__all" ? null : n1.children.get(s2.value);
+    if (level === 2){ if (n2) fillSelect(s3, n2, "__all", true); else { s3.innerHTML=""; s3.hidden=true; } }
+    node = n2 ? ((s3.value && s3.value !== "__all") ? n2.children.get(s3.value) : n2) : n1;
+  }
+  if (!node.key){  // 합계 지수가 없는 단계 → 첫 하위 지역으로
+    const first = [...node.children.values()].find(c=>c.key); if (first){ setRegion(side, first.key); node = first; }
+  }
+  $("reg"+side).value = node.key;
+  if (side === "T") $("reg").checked = isRegulated(node.key);
+  render();
+}
+document.addEventListener("change", e=>{
+  const box = e.target.closest && e.target.closest(".regsel"); if (!box) return;
+  const level = [...box.querySelectorAll("select")].indexOf(e.target) + 1;
+  onRegionChange(box.dataset.side, level);
+});
+
 function pick(names, keys){ for (const k of keys){ const f=names.find(n=>n.endsWith(k)) || names.find(n=>n.includes(k)); if(f) return f; } return names[0]; }
 
 function init(data){
   DATA = data;
   const names = Object.keys(DATA.rone.regions);
-  const dl = $("regList"); names.forEach(n=>{const o=document.createElement("option"); o.value=n; dl.append(o);});
-  $("regC").value = pick(names, ["영통구"]);
-  $("regT").value = pick(names, ["강남구","서초구","서울"]);
+  buildRegionTree(names);
+  setRegion("C", pick(names, ["영통구"]));
+  setRegion("T", pick(names, ["강남구","서초구","서울"]));
   $("reg").checked = isRegulated($("regT").value);
 
   const chips=$("chips");
@@ -804,7 +882,7 @@ function init(data){
     $("reqProgress").textContent = done === reqFields.length ? `필수 입력 ${done}/${reqFields.length} 완료 ✓` : `필수 입력 ${done}/${reqFields.length}개 입력함`;
     $("cta").style.display = done === 0 ? "block" : "none";
   };
-  reqFields.forEach(f=>{ const el=f.querySelector("input"); el.addEventListener("change", ()=>{ f.classList.add("done"); updateReq(); }); });
+  reqFields.forEach(f=>f.querySelectorAll("input:not([type=hidden]),select").forEach(el=>el.addEventListener("change", ()=>{ f.classList.add("done"); updateReq(); })));
   updateReq();
   document.querySelectorAll("aside input").forEach(el=>el.addEventListener("input", ()=>{
     if (el.id==="regT" && DATA.rone.regions[el.value]) $("reg").checked = isRegulated(el.value);
