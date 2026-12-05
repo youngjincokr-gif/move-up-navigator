@@ -161,7 +161,15 @@ summary{cursor:pointer;font-size:13px;color:var(--accent);font-weight:600}
 .method h3{font-size:15px;margin:16px 0 6px}
 .method p,.method li{font-size:13.5px;color:var(--text-secondary)}
 .method code{background:var(--surface-2);padding:1px 5px;border-radius:4px;font-size:12.5px}
-footer{color:var(--text-tertiary);font-size:12px;text-align:center;padding:20px 0 40px}
+footer{border-top:1px solid var(--border);background:var(--surface-1);color:var(--text-secondary);font-size:12.5px;line-height:1.7;padding:24px 0 40px;margin-top:10px}
+footer h4{font-size:13px;margin:0 0 6px;color:var(--text-primary)}
+footer .cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media (max-width:760px){footer .cols{grid-template-columns:1fr}}
+footer ul{margin:0;padding-left:18px}
+footer .meta{margin-top:14px;color:var(--text-tertiary);font-size:12px}
+.disc-box{display:flex;gap:10px;align-items:flex-start;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.6;color:var(--text-secondary);margin-top:12px}
+.disc-box b{color:var(--text-primary)}
+.rule-chip{background:var(--warn-soft)!important;color:var(--warn)!important;border-color:var(--warn)!important;font-weight:600}
 </style>
 </head>
 <body>
@@ -207,7 +215,7 @@ footer{color:var(--text-tertiary);font-size:12px;text-align:center;padding:20px 
     <div class="field auto"><label for="rate">주담대 금리<span class="badge auto">자동</span><small id="rateHint">연 %</small></label><input type="number" id="rate" value="4.5" step="0.05"></div>
     <div class="field"><label for="stress">스트레스 가산금리<span class="badge opt">가정값</span><small>%p, DSR 계산용</small></label><input type="number" id="stress" value="3.0" step="0.25"></div>
     <div class="field"><label for="term">만기<span class="badge opt">가정값</span><small>년, 원리금균등</small></label><input type="number" id="term" value="30" step="1"></div>
-    <label class="check"><input type="checkbox" id="reg" checked> <span>목표 지역이 규제지역(LTV 40%, 가격별 한도 적용)<span class="badge auto">자동</span><br><small style="color:var(--text-tertiary)">지역명으로 자동 설정되며 직접 바꿀 수 있습니다</small></span></label>
+    <label class="check"><input type="checkbox" id="reg" checked> <span>목표 지역이 규제지역(LTV 40%, 가격별 한도 적용)<span class="badge auto">자동</span><br><small style="color:var(--text-tertiary)">지역명으로 자동 설정되며 직접 바꿀 수 있습니다. 규제지역은 수시로 바뀌니 최신 지정 현황을 꼭 확인하세요 (기준: <span class="rulesDate"></span>)</small></span></label>
   </div>
   <div class="grp">
     <h3>4. A안 · 먼저 팔고 나중에 사기<span class="badge opt">가정값</span></h3>
@@ -258,7 +266,7 @@ footer{color:var(--text-tertiary);font-size:12px;text-align:center;padding:20px 
 
   <section class="card">
     <h2><span class="step">모듈 ②</span>자금조달 계산</h2>
-    <p class="sub">대출 한도 = min(LTV 한도, 주택가격별 한도, DSR 한도). DSR은 스트레스 금리로 계산합니다.</p>
+    <p class="sub">대출 한도 = min(LTV 한도, 주택가격별 한도, DSR 한도). DSR은 스트레스 금리로 계산합니다. <b>대출 규제 기준일: <span class="rulesDate"></span></b> — 이후 정책이 바뀌면 실제 한도와 다를 수 있습니다.</p>
     <div class="grid2">
       <table aria-label="대출 한도"><thead><tr><th>대출 한도 산정</th><th>금액</th></tr></thead><tbody id="loanBody"></tbody></table>
       <table aria-label="자금 흐름"><thead><tr><th>자금 흐름</th><th>금액</th></tr></thead><tbody id="cashBody"></tbody></table>
@@ -323,7 +331,27 @@ footer{color:var(--text-tertiary);font-size:12px;text-align:center;padding:20px 
   </tbody></table>
   <div>예) 강남구는 5년 평균으로는 연 3%대 상승이지만, 최근 1년은 보합이었습니다. 기간을 바꿔 결과가 얼마나 달라지는지 비교해 보세요.</div>
 </div>
-<footer>갈아타기 내비게이터 · 데이터: 한국부동산원 R-ONE, 한국은행 ECOS · <span id="upd"></span></footer>
+<footer><div class="wrap">
+  <div class="cols">
+    <div>
+      <h4>데이터 출처</h4>
+      <ul>
+        <li>아파트 매매가격지수: <a href="https://www.reb.or.kr/r-one/" target="_blank" rel="noopener">한국부동산원 부동산통계정보시스템(R-ONE)</a> Open API, (월) 매매가격지수_아파트</li>
+        <li>주택담보대출 금리·기준금리: <a href="https://ecos.bok.or.kr/" target="_blank" rel="noopener">한국은행 경제통계시스템(ECOS)</a> Open API</li>
+        <li>원자료를 가공(재기준·수익률 계산·시뮬레이션)한 결과이며, 원 통계의 공식 수치는 각 기관 사이트에서 확인하세요.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>이용 시 유의사항</h4>
+      <ul>
+        <li>모든 결과는 <b>참고용 추정치</b>이며 투자·세무·법률 자문이 아닙니다.</li>
+        <li>대출 규제(LTV·DSR·가격별 한도)·세율·규제지역은 <b><span class="rulesDate"></span> 기준</b>입니다. 이후 변경분은 반영되지 않았을 수 있습니다.</li>
+        <li>입력한 정보(소득·자산 등)는 <b>서버로 전송·저장되지 않고</b> 브라우저 안에서만 계산됩니다.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="meta">갈아타기 내비게이터 · <span id="upd"></span></div>
+</div></footer>
 
 <script>
 "use strict";
@@ -356,6 +384,7 @@ const mean = a => a.reduce((s,x)=>s+x,0)/a.length;
 
 /* ---------------- 상태 ---------------- */
 let DATA = null, WIN = 60, DRIFT = "hist";
+const RULES_DATE = "2026년 12월";  // 대출 규제·세율·규제지역 기준일 — 정책 변경 시 함께 수정
 const charts = {};
 
 /* ---------------- 세금·보수·대출 ---------------- */
@@ -674,6 +703,7 @@ function renderConclusion(c){
     ? "서두를 이유도, 기다릴 이유도 뚜렷하지 않습니다. 자금 준비 상황에 맞춰 결정하세요."
     : (W.mean>0 ? "자금이 준비됐다면 늦추지 않는 편이 유리할 수 있습니다." : "급하지 않다면 시장을 지켜볼 여유가 있습니다.")));
   qs.append(q3);
+  box.append(el("div","disc-box", `<span>ⓘ</span><div><b>참고용 계산 결과입니다.</b> 실제 대출 한도는 금융기관 심사로, 세금은 개인 상황에 따라 결정됩니다. 대출·세금 결정 전에는 반드시 은행과 세무 전문가에게 확인하세요. 이 페이지는 투자·세무·법률 자문이 아니며, 계산 결과로 생긴 손해에 책임지지 않습니다. (대출·세금 기준일 ${RULES_DATE})</div>`));
   box.append(el("div","disclaim", `※ ②·③은 집값 예측이 아니라, 분석 기간(${WIN?WIN/12+"년":"전체"})의 과거 흐름이 이어진다고 가정한 위험 시뮬레이션입니다. 가격 전망 가정을 "추세 없음"으로 바꿔 결과가 달라지는지 함께 확인하세요.`));
 }
 function shortName(n){ const p=n.split(">"); return p.length>1 ? p.slice(-2).join(" ") : n; }
@@ -759,7 +789,9 @@ function init(data){
   if (DATA.ecos){ const mp = DATA.ecos.series.mortgage_rate.points, last = mp[mp.length-1];
     chip(`ECOS 주담대 금리 ${last[0]} ${last[1].toFixed(2)}%`);
     $("rate").value = last[1].toFixed(2); $("rateHint").textContent = `연 %, 기본값 = ECOS ${last[0]}`; }
-  chip("갱신: " + DATA.updated);
+  chip("데이터 갱신: " + DATA.updated);
+  { const s=document.createElement("span"); s.className="chip rule-chip"; s.textContent="대출 규제·세율 기준: "+RULES_DATE; chips.append(s); }
+  document.querySelectorAll(".rulesDate").forEach(x=>x.textContent=RULES_DATE);
   $("upd").textContent = "데이터 갱신 " + DATA.updated;
   $("srcR").textContent = DATA.rone.sample ? "(현재 가상 샘플)" : `(항목: ${DATA.rone.item})`;
   $("srcE").textContent = DATA.ecos && DATA.ecos.sample ? "(현재 가상 샘플)" : "";
