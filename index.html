@@ -221,9 +221,10 @@ footer .meta{margin-top:14px;color:var(--text-tertiary);font-size:12px}
     <div class="field req"><label for="income">연소득<small>만원 (부부합산 가능)</small></label><input type="number" id="income" value="15000" step="100"></div>
     <div class="field req"><label for="otherDebt">기타 부채 연 원리금<small>만원/년</small></label><input type="number" id="otherDebt" value="0" step="100"></div>
     <div class="field auto"><label for="rate">주담대 금리<span class="badge auto">자동</span><small id="rateHint">연 %</small></label><input type="number" id="rate" value="4.5" step="0.05"></div>
-    <div class="field"><label for="stress">스트레스 가산금리<span class="badge opt">가정값</span><small>%p, DSR 계산용</small></label><input type="number" id="stress" value="3.0" step="0.25"></div>
+    <div class="field"><label for="stress">스트레스 가산금리<span class="badge opt">가정값</span><small>%p, DSR 계산용 · 수도권·규제지역 3%p, 그 외 지역은 은행 확인</small></label><input type="number" id="stress" value="3.0" step="0.25"></div>
     <div class="field"><label for="term">만기<span class="badge opt">가정값</span><small>년, 원리금균등</small></label><input type="number" id="term" value="30" step="1"></div>
-    <label class="check"><input type="checkbox" id="reg" checked> <span>목표 지역이 규제지역(LTV 40%, 가격별 한도 적용)<span class="badge auto">자동</span><br><small style="color:var(--text-tertiary)">지역명으로 자동 설정되며 직접 바꿀 수 있습니다. 규제지역은 수시로 바뀌니 최신 지정 현황을 꼭 확인하세요 (기준: <span class="rulesDate"></span>)</small></span></label>
+    <label class="check"><input type="checkbox" id="metro" checked> <span>목표 지역이 수도권(서울·경기·인천) → 주택가격별 한도 적용<span class="badge auto">자동</span><br><small style="color:var(--text-tertiary)">15억 이하 6억 · 15~25억 4억 · 25억 초과 2억 (수도권·규제지역 공통)</small></span></label>
+    <label class="check"><input type="checkbox" id="reg" checked> <span>목표 지역이 규제지역 → LTV 40% (아니면 70%)<span class="badge auto">자동</span><br><small style="color:var(--text-tertiary)">반영 목록: 서울 25개 구, 경기 과천·광명·성남(분당·수정·중원)·수원(영통·장안·팔달)·안양 동안·용인 수지·의왕·하남(2025.10.16~), 화성 동탄구·용인 기흥구·구리시(2026.7.1~). 지역을 고르면 두 칸이 자동으로 바뀌며 직접 바꿀 수 있습니다. 규제지역은 수시로 바뀌니 최신 지정 현황을 꼭 확인하세요 (기준: <span class="rulesDate"></span>)</small></span></label>
   </div>
   <div class="grp">
     <h3>4. A안 · 먼저 팔고 나중에 사기<span class="badge opt">가정값</span></h3>
@@ -417,8 +418,12 @@ function annuityFactor(rateYr, years){ // 원금 1원당 연 원리금
   if (i === 0) return 12/n;
   return 12 * i*Math.pow(1+i,n)/(Math.pow(1+i,n)-1);
 }
-const REG_KEYS = ["서울","과천","광명","영통","장안","팔달","성남","분당","수정","중원","동안","수지","의왕","하남"];
+// 규제지역(투기과열지구·조정대상지역) — 2025.10.16 지정 + 2026.7.1 추가 지정(동탄구·기흥구·구리시). 정책 변경 시 함께 수정
+const REG_KEYS = ["서울","과천","광명","영통","장안","팔달","성남","분당","수정","중원","동안","수지","의왕","하남","동탄","기흥","구리시"];
 function isRegulated(name){ return REG_KEYS.some(k => name.includes(k)); }
+// 수도권 = 서울·경기·인천 (주택가격별 대출 한도는 수도권·규제지역에 공통 적용)
+function isMetro(name){ const top = name.split(">")[0]; return ["서울","경기","인천","수도권"].includes(top); }
+function setLoanZone(name){ $("reg").checked = isRegulated(name); $("metro").checked = isMetro(name) || $("reg").checked; }
 
 /* ---------------- 데이터 준비 ---------------- */
 function pairSeries(nameC, nameT){
@@ -488,7 +493,7 @@ function readInputs(){
   return {
     pC:num("pC")*EOK, loanOld:num("loanOld")*EOK, pT:num("pT")*EOK, cash:num("cash")*EOK, big:$("big").checked,
     income:num("income")*MAN, otherDebt:num("otherDebt")*MAN, rate:num("rate")/100, stress:num("stress")/100,
-    term:Math.max(1,num("term")), reg:$("reg").checked,
+    term:Math.max(1,num("term")), reg:$("reg").checked, metro:$("metro").checked,
     tA:num("tA"), rentA:num("rentA")*MAN, moveA:num("moveA")*MAN,
     mB:Math.max(1,num("mB")), discB:num("discB")/100, fireB:num("fireB")/100, bridgeR:num("bridgeR")/100,
     holdB:num("holdB")*MAN, deadline:Math.max(1,Math.round(num("deadline")))
@@ -498,7 +503,7 @@ function readInputs(){
 function loanCalc(inp){
   const ltvR = inp.reg ? 0.4 : 0.7;
   const ltv = inp.pT*ltvR;
-  const cap = inp.reg ? (inp.pT <= 15*EOK ? 6*EOK : inp.pT <= 25*EOK ? 4*EOK : 2*EOK) : Infinity;
+  const cap = (inp.reg || inp.metro) ? (inp.pT <= 15*EOK ? 6*EOK : inp.pT <= 25*EOK ? 4*EOK : 2*EOK) : Infinity;
   const allowed = inp.income*0.4 - inp.otherDebt;
   const dsr = allowed > 0 ? allowed / annuityFactor(inp.rate+inp.stress, inp.term) : 0;
   const lim = Math.max(0, Math.min(ltv, cap, dsr));
@@ -843,7 +848,7 @@ function onRegionChange(side, level){
     const first = [...node.children.values()].find(c=>c.key); if (first){ setRegion(side, first.key); node = first; }
   }
   $("reg"+side).value = node.key;
-  if (side === "T") $("reg").checked = isRegulated(node.key);
+  if (side === "T") setLoanZone(node.key);
   render();
 }
 document.addEventListener("change", e=>{
@@ -860,7 +865,7 @@ function init(data){
   buildRegionTree(names);
   setRegion("C", pick(names, ["영통구"]));
   setRegion("T", pick(names, ["강남구","서초구","서울"]));
-  $("reg").checked = isRegulated($("regT").value);
+  setLoanZone($("regT").value);
 
   const chips=$("chips");
   const chip=t=>{const s=document.createElement("span");s.className="chip";s.textContent=t;chips.append(s);};
@@ -885,7 +890,7 @@ function init(data){
   reqFields.forEach(f=>f.querySelectorAll("input:not([type=hidden]),select").forEach(el=>el.addEventListener("change", ()=>{ f.classList.add("done"); updateReq(); })));
   updateReq();
   document.querySelectorAll("aside input").forEach(el=>el.addEventListener("input", ()=>{
-    if (el.id==="regT" && DATA.rone.regions[el.value]) $("reg").checked = isRegulated(el.value);
+    if (el.id==="regT" && DATA.rone.regions[el.value]) setLoanZone(el.value);
     render();
   }));
   const seg=(id,fn)=>$(id).querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
