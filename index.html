@@ -149,6 +149,13 @@ main{min-width:0}
 .notpred{display:flex;gap:10px;align-items:flex-start;background:var(--warn-soft);border:1px solid var(--warn);color:var(--text-primary);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.55;margin:0 0 14px}
 .notpred b{color:var(--warn)}
 .concl .disclaim{font-size:12px;color:var(--text-secondary);margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.frombanner{border:1.5px solid var(--accent);background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:13.5px;line-height:1.6}
+.frombanner b{color:var(--accent)}
+.sharebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-6px 0 16px}
+.sharebar button{border:1.5px solid var(--accent);background:var(--surface-1);color:var(--accent);font:inherit;font-size:13.5px;font-weight:700;padding:8px 14px;border-radius:10px;cursor:pointer}
+.sharebar button:hover{background:var(--accent-soft)}
+.sharebar span{font-size:12px;color:var(--text-secondary);flex:1;min-width:220px}
+.sharebar input{width:100%;text-align:left;font-size:12px}
 .subhead{font-size:13px;font-weight:700;color:var(--text-secondary);margin:4px 0 8px}
 .chartbox{position:relative;height:280px}
 .chartbox.sm{height:220px}
@@ -268,7 +275,13 @@ footer .meta{margin-top:14px;color:var(--text-tertiary);font-size:12px}
 
 <main>
   <div class="cta" id="cta">👈 지금 결과는 <b>예시 입력값</b> 기준입니다. 왼쪽 <b>노란색 필수 입력 칸</b>을 본인 상황으로 바꾸면 결과가 바로 다시 계산됩니다.</div>
+  <div class="frombanner" id="fromBanner" hidden></div>
   <section class="concl" id="verdict" aria-label="한눈에 보는 결론"></section>
+  <div class="sharebar">
+    <button type="button" id="shareBtn">🔗 이 조건 그대로 링크 복사</button>
+    <span id="shareMsg">상담 후 손님께 보내면, 받은 분도 같은 조건으로 결과를 볼 수 있습니다. 링크 안에 입력한 금액이 담기니 당사자에게만 보내세요.</span>
+    <input type="text" id="shareOut" readonly hidden aria-label="공유 링크">
+  </div>
   <div class="subhead">세부 지표</div>
   <section class="kpis" id="kpis" aria-label="핵심 지표" style="margin-bottom:18px"></section>
 
@@ -869,6 +882,56 @@ document.addEventListener("change", e=>{
   onRegionChange(box.dataset.side, level);
 });
 
+/* ---------------- 링크로 조건 주고받기 ----------------
+   대시보드 "이 단지로 갈아타면?" 버튼과 "이 조건 그대로 링크 복사"가 같은 주소 형식을 씁니다. */
+const PARAM_IDS = {pC:"pc", loanOld:"lo", pT:"pt", cash:"ca", income:"in", otherDebt:"od", rate:"r", stress:"s", term:"tm",
+  tA:"ta", rentA:"ra", moveA:"ma", mB:"mb", discB:"db", fireB:"fb", bridgeR:"br", holdB:"hb", deadline:"dl"};
+function resolveRegion(q){
+  if (!q) return null;
+  const names = Object.keys(DATA.rone.regions);
+  if (DATA.rone.regions[q]) return q;
+  const toks = q.split(/[\s>]+/).filter(Boolean);
+  const hits = names.filter(n => { const segs = n.split(">"); return toks.every(t => segs.includes(t)); });
+  if (!hits.length) return null;
+  return hits.sort((a,b)=>a.split(">").length-b.split(">").length)[0];
+}
+function markDone(el){ const f = el && el.closest(".field.req"); if (f) f.classList.add("done"); }
+function setSeg(id, v){ $(id).querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.v===String(v)))); }
+function applyParams(){
+  const q = new URLSearchParams(location.search);
+  if (![...q.keys()].length) return;
+  const c = resolveRegion(q.get("c")), t = resolveRegion(q.get("t"));
+  if (c){ setRegion("C", c); markDone(document.querySelector(".regsel[data-side='C']")); }
+  if (t){ setRegion("T", t); markDone(document.querySelector(".regsel[data-side='T']")); setLoanZone(t); }
+  for (const [id,k] of Object.entries(PARAM_IDS)){
+    const v = parseFloat(q.get(k));
+    if (isFinite(v)){ $(id).value = v; markDone($(id)); }
+  }
+  if (q.has("big")) $("big").checked = q.get("big")==="1";
+  if (q.has("mt")) $("metro").checked = q.get("mt")==="1";
+  if (q.has("rg")) $("reg").checked = q.get("rg")==="1";
+  if (q.has("w") && ["36","60","120","0"].includes(q.get("w"))){ WIN = +q.get("w"); setSeg("winSeg", WIN); }
+  if (q.has("d") && ["hist","zero"].includes(q.get("d"))){ DRIFT = q.get("d"); setSeg("driftSeg", DRIFT); }
+  const fb = $("fromBanner"), esc = s => String(s).replace(/[&<>"]/g, ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+  if (q.get("src")==="dash"){
+    const apt = q.get("apt"), pt = parseFloat(q.get("pt")), ar = q.get("ar"), d = q.get("d0");
+    fb.innerHTML = `실거래가 대시보드에서 넘어왔습니다. <b>${esc(apt||shortName(t||""))}</b>`
+      + (isFinite(pt) ? ` 최근 매매가 <b>${pt.toFixed(2)}억</b>${ar?` (전용 ${esc(ar)}㎡${d?`, ${esc(d)} 계약`:""})`:""}을 목표가로 넣었습니다.` : " 목표 지역을 넣었습니다.")
+      + ` 왼쪽 노란 칸에 <b>지금 사는 집의 지역·시세와 현금·소득</b>을 넣으면 결과가 맞춰집니다.`;
+    fb.hidden = false;
+  } else if (q.get("src")==="share"){
+    fb.innerHTML = `<b>공유받은 조건</b>으로 계산한 결과입니다. 숫자를 바꾸면 바로 다시 계산됩니다.`;
+    fb.hidden = false;
+  }
+}
+function buildShareUrl(){
+  const q = new URLSearchParams({src:"share", c:$("regC").value, t:$("regT").value});
+  for (const [id,k] of Object.entries(PARAM_IDS)) q.set(k, $(id).value);
+  q.set("big", $("big").checked?"1":"0"); q.set("mt", $("metro").checked?"1":"0"); q.set("rg", $("reg").checked?"1":"0");
+  q.set("w", String(WIN)); q.set("d", DRIFT);
+  return location.origin + location.pathname + "?" + q.toString();
+}
+
 function pick(names, keys){ for (const k of keys){ const f=names.find(n=>n.endsWith(k)) || names.find(n=>n.includes(k)); if(f) return f; } return names[0]; }
 
 function init(data){
@@ -900,6 +963,7 @@ function init(data){
     $("cta").style.display = done === 0 ? "block" : "none";
   };
   reqFields.forEach(f=>f.querySelectorAll("input:not([type=hidden]),select").forEach(el=>el.addEventListener("change", ()=>{ f.classList.add("done"); updateReq(); })));
+  applyParams();
   updateReq();
   document.querySelectorAll("aside input").forEach(el=>el.addEventListener("input", ()=>{
     if (el.id==="regT" && DATA.rone.regions[el.value]) setLoanZone(el.value);
@@ -926,6 +990,11 @@ function init(data){
   window.addEventListener("resize", ()=>pop.classList.contains("show")&&place());
   document.querySelector("aside.panel").addEventListener("scroll", ()=>pop.classList.contains("show")&&place());
   window.addEventListener("scroll", ()=>pop.classList.contains("show")&&place());
+  $("shareBtn").addEventListener("click", async ()=>{
+    const url = buildShareUrl(), out = $("shareOut"), msg = $("shareMsg");
+    try { await navigator.clipboard.writeText(url); msg.textContent = "복사됐습니다 ✓ 카카오톡이나 문자에 붙여넣어 보내세요."; out.hidden = true; }
+    catch(e){ out.value = url; out.hidden = false; out.select(); msg.textContent = "자동 복사가 막혀 있어 아래 링크를 길게 눌러 복사해 주세요."; }
+  });
   drawRates(); render();
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", ()=>{ drawRates(); render(); });
 }
